@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [1.2.7] - 2026-12-06
+
+### Changed
+- The example scene's **LevelPlayBootstrap** now uses the local consent form: **Use InMobi
+  Consent** off, **Use Local Consent** on, with both choices starting unticked. Your own
+  bootstrap prefab is not affected.
+- `VerifyLevelPlay` p-code normalization is written without a ternary. Behaviour is
+  unchanged: the code is trimmed and a leading `p-` is dropped, as before.
+
 ## [1.2.6] - 2026-12-06
 
 ### Changed
