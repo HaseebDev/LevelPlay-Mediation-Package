@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "com.anklebreaker.unity-mcp": "https://github.com/AnkleBreaker-Studio/unity-mcp-plugin.git",
+    "com.autech.unity-mcp": "https://github.com/HaseebDev/Unity-MCP.git?path=/plugin",
     "com.unity.nuget.newtonsoft-json": "3.2.2",
     "com.unity.services.core": "1.19.0",
     "com.unity.services.levelplay": "9.6.0",
