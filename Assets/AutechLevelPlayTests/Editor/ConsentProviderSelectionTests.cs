@@ -189,6 +189,21 @@ namespace Autech.LevelPlay.Tests
             Assert.AreEqual(ConsentProvider.LocalForm, AdsManager.ResolveConsentProvider(legacyLocal));
         }
 
+        [TestCase("", "")]
+        [TestCase("   ", "")]
+        [TestCase("abc123", "abc123")]
+        [TestCase("p-abc123", "abc123")]
+        [TestCase("  p-abc123  ", "abc123")]
+        [TestCase("p-", "")]
+        public void PCodeIsTrimmedAndLosesItsPortalPrefix(string entered, string expected)
+        {
+            SerializedObject serialized = new SerializedObject(bootstrap);
+            serialized.FindProperty("cmpPCode").stringValue = entered;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.AreEqual(expected, bootstrap.BuildSettings().CmpPCode);
+        }
+
         [Test]
         public void SettingsCanSelectNoProvider()
         {

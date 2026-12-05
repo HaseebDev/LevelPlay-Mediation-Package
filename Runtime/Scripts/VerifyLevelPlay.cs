@@ -205,9 +205,18 @@ namespace Autech.LevelPlay
         // Accepts the p-code with or without the leading "p-" the CMP portal shows.
         private static string NormalizePCode(string raw)
         {
-            if (string.IsNullOrEmpty(raw)) return "";
-            raw = raw.Trim();
-            return raw.StartsWith("p-") ? raw.Substring(2) : raw;
+            if (string.IsNullOrEmpty(raw))
+            {
+                return "";
+            }
+
+            string trimmed = raw.Trim();
+            if (trimmed.StartsWith("p-"))
+            {
+                return trimmed.Substring(2);
+            }
+
+            return trimmed;
         }
 
         #region Public API (AdMob-package parity)
