@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.2.6] - 2026-12-06
+
 ### Changed
 - **Separate InMobi and local consent toggles.** `VerifyLevelPlay` now has a **Use InMobi
   Consent** toggle next to **Use Local Consent**, and a custom Inspector: only one can be
