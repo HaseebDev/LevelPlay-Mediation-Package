@@ -1159,7 +1159,15 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6128085348532014971, guid: 296a5616ca050b74b800fa31d33ca24d, type: 3}
+      propertyPath: useLocalConsent
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6128085348532014971, guid: 296a5616ca050b74b800fa31d33ca24d, type: 3}
       propertyPath: cmpShowIdfaPopup
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6128085348532014971, guid: 296a5616ca050b74b800fa31d33ca24d, type: 3}
+      propertyPath: useInMobiConsent
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6128085348532014971, guid: 296a5616ca050b74b800fa31d33ca24d, type: 3}
@@ -1171,8 +1179,16 @@ PrefabInstance:
       value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 6128085348532014971, guid: 296a5616ca050b74b800fa31d33ca24d, type: 3}
+      propertyPath: defaultChoicesTicked
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6128085348532014971, guid: 296a5616ca050b74b800fa31d33ca24d, type: 3}
       propertyPath: requestAttAuthorization
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6128085348532014971, guid: 296a5616ca050b74b800fa31d33ca24d, type: 3}
+      propertyPath: tagForChildDirectedTreatment
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
