@@ -279,6 +279,11 @@ namespace Autech.LevelPlay
         /// one, analytics is on only where consent is not required; an unresolved
         /// region or an unanswered form keeps it off. A refusal given against an older
         /// policy version still counts there, so a policy bump never turns it back on.
+        ///
+        /// Local-form path only. With the InMobi CMP, or with no consent provider
+        /// selected, this flow never runs, so this stays false unless an answer was
+        /// stored by an earlier local-form build. Gate analytics on your CMP's own
+        /// decision on those paths.
         /// </summary>
         public bool AnalyticsAllowed
         {

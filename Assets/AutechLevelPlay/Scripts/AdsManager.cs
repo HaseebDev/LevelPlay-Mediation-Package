@@ -21,7 +21,19 @@ namespace Autech.LevelPlay
         public BannerSize PreferredBannerSize;
         public BannerPosition BannerPosition;
         public bool ShowConsentDialog;
+
+        /// <summary>
+        /// True selects the local consent form, whatever <see cref="ConsentProvider"/>
+        /// says, so callers written before that field existed keep their path.
+        /// </summary>
         public bool UseLocalConsent;
+
+        /// <summary>
+        /// Which consent flow runs on init. The default is the InMobi CMP;
+        /// <see cref="Autech.LevelPlay.ConsentProvider.None"/> runs no consent flow.
+        /// </summary>
+        public ConsentProvider ConsentProvider;
+
         public bool DefaultChoicesTicked;
         public int ConsentPolicyVersion;
         public bool OnlyAskWhereGdprApplies;
@@ -111,14 +123,15 @@ namespace Autech.LevelPlay
 
         /// <summary>
         /// InMobi CMP component for advanced queries (TC string, CCPA form).
-        /// NOTE: this is a direct escape hatch to the CMP and does NOT respect
-        /// <c>useLocalConsent</c>. Calling <c>Consent.ShowPrivacyOptionsForm()</c> or
-        /// <c>Consent.ShowCcpaForm()</c> reaches InMobi even on the local path. Use
-        /// <see cref="ShowPrivacyOptionsForm"/> on this class for the routed call.
+        /// NOTE: this is a direct escape hatch to the CMP and does NOT respect the
+        /// selected consent provider. Calling <c>Consent.ShowPrivacyOptionsForm()</c> or
+        /// <c>Consent.ShowCcpaForm()</c> reaches InMobi even on the local path, and
+        /// even with no consent provider selected, where the CMP was never started.
+        /// Use <see cref="ShowPrivacyOptionsForm"/> on this class for the routed call.
         /// </summary>
         public ConsentManager Consent => consentManager;
 
-        /// <summary>Local consent component; only drives the flow while UseLocalConsent is on.</summary>
+        /// <summary>Local consent component; only drives the flow while the local form is the consent provider.</summary>
         public LocalConsentManager LocalConsent => localConsentManager;
 
         private void Awake()
@@ -160,7 +173,7 @@ namespace Autech.LevelPlay
             config.PreferredBannerSize = settings.PreferredBannerSize;
             config.BannerPosition = settings.BannerPosition;
             config.ShowConsentDialog = settings.ShowConsentDialog;
-            config.UseLocalConsent = settings.UseLocalConsent;
+            config.ConsentProvider = ResolveConsentProvider(settings);
             config.OnlyAskWhereGdprApplies = settings.OnlyAskWhereGdprApplies;
             config.GeoLookupUrl = settings.GeoLookupUrl;
             if (settings.GeoLookupTimeoutSeconds > 0)
@@ -191,6 +204,22 @@ namespace Autech.LevelPlay
             config.IosBannerAdUnitId = settings.IosBannerAdUnitId;
             config.IosInterstitialAdUnitId = settings.IosInterstitialAdUnitId;
             config.IosRewardedAdUnitId = settings.IosRewardedAdUnitId;
+        }
+
+        /// <summary>
+        /// The consent provider a settings snapshot selects. UseLocalConsent wins,
+        /// so a caller written before ConsentProvider existed keeps the path it
+        /// asked for; such a caller never sets ConsentProvider, which defaults to
+        /// the InMobi CMP exactly as before.
+        /// </summary>
+        internal static ConsentProvider ResolveConsentProvider(AdsManagerSettings settings)
+        {
+            if (settings.UseLocalConsent)
+            {
+                return ConsentProvider.LocalForm;
+            }
+
+            return settings.ConsentProvider;
         }
 
         /// <summary>
@@ -234,7 +263,7 @@ namespace Autech.LevelPlay
 
                 // 1. Consent BEFORE init: LevelPlay wants CCPA/COPPA flags pre-init,
                 //    and GDPR consent must exist before any personalized request.
-                AdLog.Info($"Consent path: {(config.UseLocalConsent ? "local form" : "InMobi CMP")}.");
+                AdLog.Info($"Consent path: {DescribeConsentProvider(config.ConsentProvider)}.");
 
                 if (config.UseLocalConsent)
                 {
@@ -245,9 +274,17 @@ namespace Autech.LevelPlay
                     consentManager.ClearTcfStorage();
                     await localConsentManager.InitializeConsentAsync();
                 }
-                else
+                else if (config.UseInMobiConsent)
                 {
                     await consentManager.InitializeConsentAsync();
+                }
+                else
+                {
+                    // No provider: leave native storage alone. An app that runs its
+                    // own CMP keeps the IABTCF_* values it wrote, and the adapters
+                    // read them exactly as they would read ours.
+                    AdLog.Warn("No consent provider selected: no consent form is shown and this package " +
+                               "passes no GDPR decision to the ad networks.");
                 }
 
                 // InMobi path: GDPR flows via the IAB TCF string and this applies only
@@ -274,13 +311,14 @@ namespace Autech.LevelPlay
                 //    p-code, plugin missing, dialog disabled) and therefore never
                 //    showed one before. DidStartWithIdfaPrompt reports whether the CMP
                 //    genuinely took ownership.
+                //    With no consent provider only requestAttAuthorization raises it.
                 bool attByApp = config.RequestAttAuthorization || config.UseLocalConsent;
-                bool attByCmp = !config.UseLocalConsent
+                bool attByCmp = config.UseInMobiConsent
                                 && config.CmpShowIdfaPopup
                                 && consentManager.DidStartWithIdfaPrompt;
 
                 AdLog.Info($"ATT plan: byApp={attByApp} byCmp={attByCmp} " +
-                           $"(requestAtt={config.RequestAttAuthorization} localConsent={config.UseLocalConsent} " +
+                           $"(requestAtt={config.RequestAttAuthorization} consentProvider={config.ConsentProvider} " +
                            $"cmpIdfa={config.CmpShowIdfaPopup} cmpStarted={consentManager.DidStartWithIdfaPrompt}).");
 
                 if (attByApp)
@@ -549,34 +587,96 @@ namespace Autech.LevelPlay
         /// <summary>Re-open the consent dialog so the user can change their choice. No-op while ads are disabled.</summary>
         public void ShowPrivacyOptionsForm()
         {
-            if (!config.AdsEnabled) return;
+            if (!config.AdsEnabled)
+            {
+                return;
+            }
+
             if (config.UseLocalConsent)
             {
                 localConsentManager.ShowPrivacyOptionsForm();
                 return;
             }
-            consentManager.ShowPrivacyOptionsForm();
+
+            if (config.UseInMobiConsent)
+            {
+                consentManager.ShowPrivacyOptionsForm();
+                return;
+            }
+
+            AdLog.Info("No consent provider selected, so there is no privacy options form to show.");
         }
 
-        /// <summary>False while ads are disabled — no consent to manage, so settings hide the button.</summary>
+        /// <summary>
+        /// False while ads are disabled or no consent provider is selected: there
+        /// is no consent to manage, so settings hide the button.
+        /// </summary>
         public bool ShouldShowPrivacyOptionsButton()
         {
-            if (!config.AdsEnabled) return false;
-            if (config.UseLocalConsent) return localConsentManager.ShouldShowPrivacyOptionsButton();
-            return consentManager.ShouldShowPrivacyOptionsButton();
+            if (!config.AdsEnabled)
+            {
+                return false;
+            }
+
+            if (config.UseLocalConsent)
+            {
+                return localConsentManager.ShouldShowPrivacyOptionsButton();
+            }
+
+            if (config.UseInMobiConsent)
+            {
+                return consentManager.ShouldShowPrivacyOptionsButton();
+            }
+
+            return false;
         }
 
+        /// <summary>Consent gates personalization, not serving, so with no provider ads can always be requested.</summary>
         public bool CanUserRequestAds()
         {
-            if (config.UseLocalConsent) return localConsentManager.CanUserRequestAds();
-            return consentManager.CanUserRequestAds();
+            if (config.UseLocalConsent)
+            {
+                return localConsentManager.CanUserRequestAds();
+            }
+
+            if (config.UseInMobiConsent)
+            {
+                return consentManager.CanUserRequestAds();
+            }
+
+            return true;
         }
 
-        /// <summary>"Personalized" | "NonPersonalized" | "Unknown".</summary>
+        /// <summary>"Personalized" | "NonPersonalized" | "Unknown". Always "Unknown" with no consent provider.</summary>
         public string GetConsentType()
         {
-            if (config.UseLocalConsent) return localConsentManager.GetConsentType();
-            return consentManager.GetConsentType();
+            if (config.UseLocalConsent)
+            {
+                return localConsentManager.GetConsentType();
+            }
+
+            if (config.UseInMobiConsent)
+            {
+                return consentManager.GetConsentType();
+            }
+
+            return "Unknown";
+        }
+
+        /// <summary>The consent provider as the init log and the debug snapshot name it.</summary>
+        private static string DescribeConsentProvider(ConsentProvider provider)
+        {
+            if (provider == ConsentProvider.LocalForm)
+            {
+                return "local form";
+            }
+
+            if (provider == ConsentProvider.InMobiCmp)
+            {
+                return "InMobi CMP";
+            }
+
+            return "none (no consent provider selected)";
         }
 
         /// <summary>
@@ -615,7 +715,7 @@ namespace Autech.LevelPlay
             {
                 attTrigger = "app AttManager";
             }
-            else if (config.CmpShowIdfaPopup)
+            else if (config.UseInMobiConsent && config.CmpShowIdfaPopup)
             {
                 attTrigger = "InMobi CMP (shouldDisplayIDFA)";
             }
@@ -627,10 +727,14 @@ namespace Autech.LevelPlay
                 sb.AppendLine("Consent source: local form");
                 sb.Append(localConsentManager.GetConsentDebugSnapshot());
             }
-            else
+            else if (config.UseInMobiConsent)
             {
                 sb.AppendLine("Consent source: InMobi CMP (IAB TCF)");
                 sb.Append(consentManager.GetConsentDebugSnapshot());
+            }
+            else
+            {
+                sb.AppendLine("Consent source: none (no consent provider selected)");
             }
             sb.AppendLine($"Can request ads: {CanUserRequestAds()} | Privacy options available: {ShouldShowPrivacyOptionsButton()}");
             sb.Append("=====================================");

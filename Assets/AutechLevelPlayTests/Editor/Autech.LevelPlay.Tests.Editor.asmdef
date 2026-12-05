@@ -3,6 +3,7 @@
     "rootNamespace": "Autech.LevelPlay.Tests",
     "references": [
         "Autech.LevelPlay.Runtime",
+        "Autech.LevelPlay.Editor",
         "Unity.LevelPlay",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

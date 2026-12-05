@@ -107,9 +107,17 @@ satisfy the plugin's native Gson requirement.)
 ## Consent: local form (no CMP)
 
 If you do not need a Google-certified CMP, the package can collect consent with
-its own form instead of InMobi. Tick **Use Local Consent** on the
-**LevelPlayBootstrap** prefab (Inspector -> *Consent & Privacy*). No InMobi
-account, p-code or plugin import is needed on this path.
+its own form instead of InMobi. On the **LevelPlayBootstrap** prefab (Inspector ->
+*Consent & Privacy*), untick **Use InMobi Consent**, then tick **Use Local Consent**.
+Only one of the two can be ticked: while one is on, the other is greyed out, and
+the Inspector shows only the ticked path's settings. No InMobi account, p-code or
+plugin import is needed on this path.
+
+With neither ticked, the package collects no consent at all: no form, no GDPR
+decision passed to the networks, and the privacy-options button is hidden
+(`ShouldShowPrivacyOptionsButton()` returns false). The Inspector warns about it. Only use that state if your own code
+collects consent. On iOS, `requestAttAuthorization` is then the only thing that
+raises the ATT prompt.
 
 What it does:
 
@@ -204,8 +212,8 @@ Turning **Show Consent Dialog** off skips the form and sends **no GDPR signal at
 all**, matching the InMobi path. It is not treated as a refusal: an answer has to
 be collected before anything is pushed to the networks.
 
-Leaving **Use Local Consent** unticked keeps the InMobi CMP behaviour described
-above, unchanged.
+Keeping **Use InMobi Consent** ticked (the default) keeps the InMobi CMP behaviour
+described above, unchanged.
 
 ## Meta Audience Network (both consent paths)
 

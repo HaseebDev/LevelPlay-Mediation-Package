@@ -111,11 +111,43 @@ namespace Autech.LevelPlay
         // AdMob-package parity; it gates whichever consent path is selected.)
         public bool ShowConsentDialog { get; set; } = true;
 
-        // Collect consent with the package's own local form instead of the InMobi
-        // CMP. OFF by default, so existing projects keep the InMobi path untouched.
-        // The local form is not an IAB TCF CMP and is not Google-certified; it
-        // suits mediation stacks that do not require a certified CMP.
-        public bool UseLocalConsent { get; set; } = false;
+        // Which consent flow runs on init. InMobiCmp by default, so existing
+        // projects keep the InMobi path untouched. The local form is not an IAB
+        // TCF CMP and is not Google-certified; it suits mediation stacks that do
+        // not require a certified CMP. None runs no consent flow at all.
+        public ConsentProvider ConsentProvider { get; set; } = ConsentProvider.InMobiCmp;
+
+        // True on the local-form path. The setter is kept for code written before
+        // ConsentProvider existed and keeps its old meaning: true selects the
+        // local form, false switches the local form back to the InMobi CMP. False
+        // leaves None as it is, since None was not reachable through this flag.
+        public bool UseLocalConsent
+        {
+            get
+            {
+                return ConsentProvider == ConsentProvider.LocalForm;
+            }
+            set
+            {
+                if (value)
+                {
+                    ConsentProvider = ConsentProvider.LocalForm;
+                }
+                else if (ConsentProvider == ConsentProvider.LocalForm)
+                {
+                    ConsentProvider = ConsentProvider.InMobiCmp;
+                }
+            }
+        }
+
+        // True on the InMobi CMP path.
+        public bool UseInMobiConsent
+        {
+            get
+            {
+                return ConsentProvider == ConsentProvider.InMobiCmp;
+            }
+        }
 
         // Local form only: how the two choices start on a first ask. TRUE pre-ticks
         // them, so the user opts OUT rather than in.

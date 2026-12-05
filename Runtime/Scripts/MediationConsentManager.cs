@@ -48,6 +48,13 @@ namespace Autech.LevelPlay
                     return;
                 }
 
+                if (!config.UseInMobiConsent)
+                {
+                    AdLog.Info("Mediation consent applied: no consent provider selected, so this package sets " +
+                               $"no GDPR decision. ccpaOptOut={config.CcpaOptOut} coppa={config.TagForChildDirectedTreatment}");
+                    return;
+                }
+
                 AdLog.Info("Mediation consent applied: " +
                           $"gdprApplies={consent.GdprApplies()} consentType={consent.GetConsentType()} " +
                           $"(GDPR via IAB TCF) ccpaOptOut={config.CcpaOptOut} coppa={config.TagForChildDirectedTreatment}");

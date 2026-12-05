@@ -2,6 +2,32 @@
 
 ## [Unreleased]
 
+### Changed
+- **Separate InMobi and local consent toggles.** `VerifyLevelPlay` now has a **Use InMobi
+  Consent** toggle next to **Use Local Consent**, and a custom Inspector: only one can be
+  ticked, the other is greyed out while it is, and only the ticked provider's fields are
+  shown (p-code, CMP ATT popup and the legacy app-side ATT prompt for InMobi; default
+  choices, policy version, GDPR-only asking, geo lookup and privacy policy URL for the local
+  form). Hidden fields keep their values. Existing projects keep their path: an instance
+  saved before this change loads InMobi ticked, and one that had the local form ticked
+  stays on the local form.
+- With **neither** toggle ticked the package runs no consent flow: no form is shown, no
+  GDPR decision is passed to the networks, the privacy-options button is hidden and
+  `GetConsentType()` reports `"Unknown"`. The Inspector warns about it. On iOS only
+  `requestAttAuthorization` raises the ATT prompt in that state, and the build-time
+  `NSUserTrackingUsageDescription` injection follows the same rule.
+
+### Added
+- `ConsentProvider` (`InMobiCmp`, `LocalForm`, `None`) and
+  `AdsManagerSettings.ConsentProvider`. It defaults to `InMobiCmp`, and
+  `AdsManagerSettings.UseLocalConsent = true` still selects the local form, so code that
+  builds settings itself behaves as before.
+
+### Fixed
+- The iOS build no longer injects `NSUserTrackingUsageDescription` on account of the InMobi
+  CMP's ATT popup when the CMP cannot start (consent dialog off, or no p-code), since no
+  prompt is ever shown then.
+
 ## [1.2.5] - 2026-12-05
 
 ### Fixed

@@ -8,8 +8,9 @@ namespace swap (`Autech.Admob` → `Autech.LevelPlay`) plus new dashboard ids.
 
 - **Ads**: rewarded / interstitial / banner via LevelPlay mediation (`com.unity.services.levelplay` 8+,
   built against 9.5.1). Load retry with backoff, auto-reload after close, single-show lock.
-- **Consent (GDPR)**: two interchangeable paths, selected by one toggle.
-  - **InMobi CMP (Choice)**, the default: Google-certified IAB TCF v2.2, the LevelPlay
+- **Consent (GDPR)**: two interchangeable paths, each with its own toggle on the bootstrap
+  Inspector. Only one can be ticked at a time, and only the ticked path's settings are shown.
+  - **InMobi CMP (Choice)**, the default, with `useInMobiConsent` ticked: Google-certified IAB TCF v2.2, the LevelPlay
     counterpart to AdMob's Google UMP. The plugin (v2.0.1) is **bundled** and the package
     prompts to import it on first load; consent (`IABTCF_*`) is written to native storage
     and consumed by the LevelPlay adapters automatically.

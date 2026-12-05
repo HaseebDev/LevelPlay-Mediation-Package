@@ -79,6 +79,9 @@ namespace Autech.LevelPlay.EditorTools
                 var requestAtt = serialized.FindProperty("requestAttAuthorization");
                 var cmpIdfa = serialized.FindProperty("cmpShowIdfaPopup");
                 var useLocal = serialized.FindProperty("useLocalConsent");
+                var useInMobi = serialized.FindProperty("useInMobiConsent");
+                var showDialog = serialized.FindProperty("showConsentDialog");
+                var pCode = serialized.FindProperty("cmpPCode");
 
                 // The ATT prompt may be presented either by the app (AttManager) OR
                 // by the InMobi CMP (cmpShowIdfaPopup). Either path REQUIRES the
@@ -91,10 +94,21 @@ namespace Autech.LevelPlay.EditorTools
                 // the key is injected when it is genuinely needed and left out when
                 // nothing will ever prompt (shipping it unused trips Apple's
                 // plist/App-Privacy cross-check).
+                //
+                // With no consent provider ticked the CMP never starts either, so
+                // only requestAttAuthorization can prompt. The local form wins when
+                // both toggles are ticked, matching VerifyLevelPlay at runtime.
+                //
+                // Even on the InMobi path the CMP skips its flow, popup included,
+                // when the consent dialog is off or no p-code is set
+                // (ConsentManager.InitializeConsentAsync), so neither counts as a
+                // CMP trigger.
                 bool ads = adsEnabled != null && adsEnabled.boolValue;
                 bool localConsent = useLocal != null && useLocal.boolValue;
+                bool inMobiConsent = !localConsent && (useInMobi == null || useInMobi.boolValue);
+                bool cmpCanStart = (showDialog == null || showDialog.boolValue) && HasCmpPCode(pCode);
                 bool attByApp = (requestAtt != null && requestAtt.boolValue) || localConsent;
-                bool attByCmp = cmpIdfa != null && cmpIdfa.boolValue && !localConsent;
+                bool attByCmp = cmpIdfa != null && cmpIdfa.boolValue && inMobiConsent && cmpCanStart;
                 if (ads && (attByApp || attByCmp))
                 {
                     return true;
@@ -102,6 +116,33 @@ namespace Autech.LevelPlay.EditorTools
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// True when the p-code is set. Mirrors VerifyLevelPlay's normalization,
+        /// which accepts the code with or without the leading "p-", so a bare
+        /// "p-" counts as empty there and here.
+        /// </summary>
+        private static bool HasCmpPCode(SerializedProperty pCode)
+        {
+            if (pCode == null)
+            {
+                return false;
+            }
+
+            string code = pCode.stringValue;
+            if (string.IsNullOrEmpty(code))
+            {
+                return false;
+            }
+
+            code = code.Trim();
+            if (code.StartsWith("p-"))
+            {
+                code = code.Substring(2);
+            }
+
+            return code.Length > 0;
         }
     }
 }

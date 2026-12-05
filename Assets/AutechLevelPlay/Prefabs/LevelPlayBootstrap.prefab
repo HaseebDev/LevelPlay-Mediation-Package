@@ -46,11 +46,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   adsEnabled: 1
   androidAppKey: 1cc894335
-  iosAppKey:
+  iosAppKey: 
   androidBannerAdUnitId: bg93bc6b41au1axf
   androidInterstitialAdUnitId: yn6mse4tt0z8y0jd
   androidRewardedAdUnitId: flwj5l2z81oa3fpu
-  iosBannerAdUnitId:
+  iosBannerAdUnitId: 
   iosInterstitialAdUnitId: 
   iosRewardedAdUnitId: 
   bannerPosition: 1
@@ -61,14 +61,15 @@ MonoBehaviour:
   testMode: 0
   autoLaunchTestSuite: 0
   showConsentDialog: 1
+  tagForChildDirectedTreatment: 0
+  useInMobiConsent: 1
+  cmpPCode: p-AjqnZCTwP-_0R
+  cmpShowIdfaPopup: 1
+  requestAttAuthorization: 0
   useLocalConsent: 0
   defaultChoicesTicked: 1
   consentPolicyVersion: 1
   onlyAskWhereGdprApplies: 1
   geoLookupUrl: https://www.cloudflare.com/cdn-cgi/trace
   geoLookupTimeoutSeconds: 3
-  cmpPCode: p-AjqnZCTwP-_0R
-  cmpShowIdfaPopup: 1
-  requestAttAuthorization: 0
-  tagForChildDirectedTreatment: 0
   privacyPolicyUrl: https://autechsolutions.netlify.app/privacy-policy
