@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [1.2.5] - 2026-12-05
+
+### Fixed
+- **A late rewarded callback was paid to the next show** (#2). `RewardedAdController` kept a
+  single reward callback, armed past `OnAdClosed` because LevelPlay may deliver
+  `OnAdRewarded` after the close, and the next `Show` replaced it. A reward that arrived for
+  video A after video B had started ran B's callback, and B's own reward then found nothing
+  armed and was dropped. Each accepted show now keeps its own reward callback, tied to the
+  auction LevelPlay displayed for it, and a reward is paid to the show it was earned in,
+  however late it arrives. A skipped show never takes a later show's reward, and a show is
+  rewarded at most once even if the native callback repeats. A reward that carries no
+  auction id, or one no show was displayed under, still goes to the latest show, as before,
+  so it is never lost.
+- `RewardedAdController.OnRewardEarned` fires once per rewarded show. A repeated native
+  reward callback no longer raises it a second time.
+
 ## [1.2.4] - 2026-09-26
 
 ### Added

@@ -11,8 +11,9 @@ namespace Autech.LevelPlay
     /// Wraps one LevelPlay rewarded ad unit: load with retry, show with the
     /// 3-callback pattern (onRewarded / onSuccess / onFailure) used across the
     /// game, automatic reload after close.
-    /// LevelPlay's OnAdRewarded may fire AFTER OnAdClosed, so the reward
-    /// callback stays armed until either the reward arrives or the next show.
+    /// LevelPlay's OnAdRewarded may fire AFTER OnAdClosed, even after the next
+    /// show has started, so each show keeps its own reward callback and a
+    /// reward is paid to the show it belongs to (see RewardedShowTracker).
     /// </summary>
     public class RewardedAdController
     {
@@ -22,15 +23,17 @@ namespace Autech.LevelPlay
         private readonly LevelPlayRewardedAd rewardedAd;
         private readonly string telemetryUnit;
         private string telemetryPlacement;
-        private bool telemetryRewardPending;
 
-        private Action<LevelPlayReward> pendingOnRewarded;
+        private readonly RewardedShowTracker showTracker = new RewardedShowTracker();
         private Action pendingOnSuccess;
         private Action pendingOnFailure;
         private int retryAttempt;
         private CancellationTokenSource retryCts;
 
-        /// <summary>Fired when the user earns a reward (after callbacks dispatch).</summary>
+        /// <summary>
+        /// Fired when the user earns a reward (after callbacks dispatch), once
+        /// per rewarded show.
+        /// </summary>
         public event Action<LevelPlayReward> OnRewardEarned;
 
         public bool IsReady => rewardedAd != null && rewardedAd.IsAdReady();
@@ -39,7 +42,7 @@ namespace Autech.LevelPlay
         {
             telemetryUnit = adUnitId;
             rewardedAd = new LevelPlayRewardedAd(adUnitId);
-            rewardedAd.OnAdDisplayed += info => AdTelemetry.Report(AdTelemetryFormat.Rewarded, AdTelemetryAction.Displayed, info?.PlacementName ?? telemetryPlacement);
+            rewardedAd.OnAdDisplayed += HandleDisplayed;
             rewardedAd.OnAdClicked += info => AdTelemetry.Report(AdTelemetryFormat.Rewarded, AdTelemetryAction.Clicked, info?.PlacementName ?? telemetryPlacement);
             rewardedAd.OnAdLoaded += HandleLoaded;
             rewardedAd.OnAdLoadFailed += HandleLoadFailed;
@@ -57,8 +60,9 @@ namespace Autech.LevelPlay
 
         /// <summary>
         /// Show the ad. onRewarded fires when the user earns the reward (may be
-        /// after close), onSuccess when the ad closes, onFailure when the ad is
-        /// not ready or fails to display.
+        /// after close, even after a later show has started), onSuccess when
+        /// the ad closes, onFailure when the ad is not ready or fails to
+        /// display.
         /// </summary>
         public void Show(Action<LevelPlayReward> onRewarded, Action onSuccess, Action onFailure, string placementName = null)
         {
@@ -72,8 +76,7 @@ namespace Autech.LevelPlay
                 return;
             }
 
-            pendingOnRewarded = onRewarded;
-            telemetryRewardPending = true;
+            showTracker.BeginShow(onRewarded, telemetryPlacement);
             pendingOnSuccess = onSuccess;
             pendingOnFailure = onFailure;
 
@@ -99,9 +102,21 @@ namespace Autech.LevelPlay
             _ = RetryLoadAsync();
         }
 
+        private void HandleDisplayed(LevelPlayAdInfo info)
+        {
+            string auctionId = null;
+            if (info != null)
+            {
+                auctionId = info.AuctionId;
+            }
+
+            showTracker.RecordDisplayed(auctionId);
+            AdTelemetry.Report(AdTelemetryFormat.Rewarded, AdTelemetryAction.Displayed, info?.PlacementName ?? telemetryPlacement);
+        }
+
         private void HandleDisplayFailed(LevelPlayAdInfo info, LevelPlayAdError error)
         {
-            telemetryRewardPending = false;
+            showTracker.CancelCurrentShow();
             AdTelemetry.Report(AdTelemetryFormat.Rewarded, AdTelemetryAction.DisplayFailed, telemetryPlacement, error.ErrorCode);
             AdLog.Warn($"Rewarded display failed: {error}");
             var onFailure = pendingOnFailure;
@@ -112,14 +127,21 @@ namespace Autech.LevelPlay
 
         private void HandleRewarded(LevelPlayAdInfo info, LevelPlayReward reward)
         {
-            if (telemetryRewardPending)
+            string auctionId = null;
+            if (info != null)
             {
-                telemetryRewardPending = false;
-                AdTelemetry.Report(AdTelemetryFormat.Rewarded, AdTelemetryAction.Rewarded, info?.PlacementName ?? telemetryPlacement);
+                auctionId = info.AuctionId;
             }
-            var onRewarded = pendingOnRewarded;
-            pendingOnRewarded = null;
-            onRewarded?.Invoke(reward);
+
+            RewardedShowTracker.TrackedShow show = showTracker.ClaimShowForReward(auctionId);
+            if (show == null)
+            {
+                AdLog.Warn("Rewarded callback for a show that was already rewarded or is no longer tracked; ignored.");
+                return;
+            }
+
+            AdTelemetry.Report(AdTelemetryFormat.Rewarded, AdTelemetryAction.Rewarded, info?.PlacementName ?? show.Placement);
+            show.OnRewarded?.Invoke(reward);
             OnRewardEarned?.Invoke(reward);
         }
 
@@ -129,15 +151,15 @@ namespace Autech.LevelPlay
             var onSuccess = pendingOnSuccess;
             pendingOnSuccess = null;
             pendingOnFailure = null;
-            // pendingOnRewarded intentionally stays armed: LevelPlay documents
-            // OnAdRewarded as asynchronous and possibly later than OnAdClosed.
+            // The show stays owed its reward: LevelPlay documents OnAdRewarded
+            // as asynchronous and possibly later than OnAdClosed.
+            showTracker.EndCurrentShow();
             onSuccess?.Invoke();
             LoadAd();
         }
 
         private void ClearPendingCallbacks()
         {
-            pendingOnRewarded = null;
             pendingOnSuccess = null;
             pendingOnFailure = null;
         }

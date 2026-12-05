@@ -466,8 +466,10 @@ namespace Autech.LevelPlay
         /// <summary>
         /// Show a rewarded ad. onRewarded fires when the user earns the reward
         /// (LevelPlay may deliver it after close), onSuccess when the ad closes,
-        /// onFailure when unavailable or display fails. Rewarded ads are
-        /// user-initiated and therefore NOT gated by RemoveAds.
+        /// onFailure when unavailable or display fails. A reward that arrives
+        /// late still goes to the onRewarded of the show it was earned in, even
+        /// if a later show has started. Rewarded ads are user-initiated and
+        /// therefore NOT gated by RemoveAds.
         /// </summary>
         public void ShowRewarded(Action<LevelPlayReward> onRewarded, Action onSuccess, Action onFailure)
         {
