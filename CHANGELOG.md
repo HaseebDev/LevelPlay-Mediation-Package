@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.8]
+
+- Embed dynamic mediation frameworks from Xcode Swift Package build products as well as CocoaPods, using an always-active editor postprocessor compatible with previously imported CMP samples.
+
 ## [Unreleased]
 
 ## [1.2.7] - 2026-12-06
