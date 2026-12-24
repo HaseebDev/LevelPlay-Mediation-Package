@@ -33,8 +33,8 @@ namespace Autech.LevelPlay
 #endif
 
         /// <summary>
-        /// True when the player used the US opt-out or declined the consent form.
-        /// An accepted form does not cancel the opt-out.
+        /// True when the player used the US opt-out or declined the consent form, in
+        /// any country. An accepted form does not cancel the opt-out.
         /// </summary>
         internal static bool ShouldLimitDataUse(bool usOptOut, string consentValue)
         {
@@ -53,8 +53,8 @@ namespace Autech.LevelPlay
 
         /// <summary>
         /// Turn Limited Data Use on or off. No country or state is named, so Meta
-        /// works out the location itself and limits data only in the US states it
-        /// covers. Players elsewhere are not affected.
+        /// works out the location itself. Meta documents the option only for people
+        /// in the US states it lists, and does not say what it does with it elsewhere.
         /// </summary>
         internal static void ApplyLimitedDataUse(bool limited)
         {
@@ -62,7 +62,7 @@ namespace Autech.LevelPlay
             {
                 if (TrySetLimitedDataUse(limited))
                 {
-                    AdLog.Info($"Meta Limited Data Use={limited} (Meta applies it only in the US states it covers).");
+                    AdLog.Info($"Meta Limited Data Use={limited}.");
                     return;
                 }
 

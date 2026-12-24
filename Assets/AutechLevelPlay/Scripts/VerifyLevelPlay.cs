@@ -45,7 +45,7 @@ namespace Autech.LevelPlay
         [Header("Testing")]
         [Tooltip("Global ad test mode. Auto = test mode ON in Development builds and the Editor, OFF in production builds (iOS & Android). " +
                  "While active the integration test suite is enabled and the device's advertising ID is logged so you can register it as a " +
-                 "LevelPlay test device — that's what makes your real in-game ad trigger points serve safe TEST ads.")]
+                 "LevelPlay test device, which is what makes your real in-game ad trigger points serve safe TEST ads.")]
         [SerializeField] private AdTestMode testMode = AdTestMode.AutoDetectDevelopmentBuild;
         [Tooltip("When test mode is active, auto-launch the test suite panel right after init. Leave OFF to keep the game's own ad flows " +
                  "testable; launch the suite on demand via LaunchTestSuite() or the 'Launch Test Suite' context menu.")]
@@ -101,8 +101,8 @@ namespace Autech.LevelPlay
         [Header("Meta Audience Network")]
         [Tooltip("Turn ON only if the game is played by both children and adults. Leave OFF for general-audience games.")]
         [SerializeField] private bool metaMixedAudience = false;
-        [Tooltip("Send Meta its Limited Data Use flag for players who opt out through SetCcpaOptOut or decline the consent form. " +
-                 "Meta checks the location itself and applies it only in the US states it covers, so other countries are not affected.")]
+        [Tooltip("Send Meta its Limited Data Use flag when a player declines the consent form, in any country, or opts out through " +
+                 "SetCcpaOptOut. Meta documents the option only for people in the US states it lists.")]
         [SerializeField] private bool metaLimitedDataUse = true;
 
         /// <summary>True once AdsManager finished initializing.</summary>

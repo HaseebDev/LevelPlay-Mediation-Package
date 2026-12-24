@@ -233,10 +233,12 @@ adapter is in the project:
 
 - **Meta Mixed Audience** (off by default): turn it on only if the game is played by both
   children and adults.
-- **Meta Limited Data Use** (on by default): limits the data Meta uses for players who
-  decline the consent form or opt out through `AdsManager.Instance.SetCcpaOptOut(true)`.
-  The package names no country or state, so Meta works out the location itself and applies
-  it only in the US states it covers. Players in other countries are not affected.
+- **Meta Limited Data Use** (on by default): sends Meta its Limited Data Use flag when a
+  player declines the consent form, in any country, or opts out through
+  `AdsManager.Instance.SetCcpaOptOut(true)`. The package names no country or state, so Meta
+  works out the location itself. Meta documents the option only for people in the
+  [US states it lists](https://developers.facebook.com/docs/marketing-apis/data-processing-options)
+  and does not say what it does with the flag elsewhere.
 
 If **Only Ask Where Gdpr Applies** is on, US players never see the consent form, so give
 them a settings toggle that calls `SetCcpaOptOut`. The choice is remembered between

@@ -14,8 +14,8 @@
   `ConsentSegment.SetGameSegment` instead of `LevelPlay.SetSegment`.
 - **Two Meta options in the bootstrap Inspector**, shown only while LevelPlay's Meta adapter
   is in the project: Meta Mixed Audience (off by default) and Meta Limited Data Use (on by
-  default). Limited Data Use applies to players who decline the form or opt out through
-  `SetCcpaOptOut`, and Meta applies it only in the US states it covers.
+  default). The Limited Data Use flag is sent when a player declines the form, in any
+  country, or opts out through `SetCcpaOptOut`.
 - `SetCcpaOptOut` is now remembered between launches; `AdsManager.IsCcpaOptedOut` reads it.
 
 ### Removed (breaking)
