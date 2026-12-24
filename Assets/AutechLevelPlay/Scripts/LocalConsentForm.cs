@@ -12,7 +12,8 @@ namespace Autech.LevelPlay
     /// <c>useLocalConsent</c> ticked.
     ///
     /// Every rect, sprite, colour and label lives on the prefab. This script only
-    /// reads the two toggles and reports the user's choice back exactly once.
+    /// turns the canvas reference resolution with the screen, reads the two toggles
+    /// and reports the user's choice back exactly once.
     /// </summary>
     public class LocalConsentForm : MonoBehaviour
     {
@@ -28,6 +29,7 @@ namespace Autech.LevelPlay
         private bool submitted;
         private GameObject createdEventSystem;
         private string policyUrl;
+        private CanvasScaler canvasScaler;
 
         /// <summary>
         /// True when the prefab has at least one button wired. A form with neither
@@ -129,6 +131,7 @@ namespace Autech.LevelPlay
             AdLog.Info($"Consent form presenting: adsSeed={adsGranted} analyticsSeed={analyticsGranted} " +
                        $"policyLink={!string.IsNullOrEmpty(policyUrl)} answerable={IsAnswerable} readable={HasReadableText}");
 
+            ApplyOrientation(Screen.width, Screen.height);
             EnsureEventSystem();
             gameObject.SetActive(true);
 
@@ -146,6 +149,41 @@ namespace Autech.LevelPlay
             if (policyButton != null)
             {
                 policyButton.onClick.AddListener(HandlePolicy);
+            }
+        }
+
+        /// <summary>
+        /// Turn the authored reference resolution to match the screen. The prefab is
+        /// authored for portrait and its scaler fits the whole reference on screen,
+        /// so a landscape screen would fit 1920 units into its short side and shrink
+        /// the card until the text cannot be read. The card is less than 1080 units
+        /// tall, so it fits either way round.
+        /// </summary>
+        internal void ApplyOrientation(int screenWidth, int screenHeight)
+        {
+            if (canvasScaler == null)
+            {
+                canvasScaler = GetComponent<CanvasScaler>();
+            }
+
+            if (canvasScaler == null)
+            {
+                return;
+            }
+
+            Vector2 current = canvasScaler.referenceResolution;
+            float shortSide = Mathf.Min(current.x, current.y);
+            float longSide = Mathf.Max(current.x, current.y);
+
+            Vector2 target = new Vector2(shortSide, longSide);
+            if (screenWidth > screenHeight)
+            {
+                target = new Vector2(longSide, shortSide);
+            }
+
+            if (current != target)
+            {
+                canvasScaler.referenceResolution = target;
             }
         }
 
@@ -205,6 +243,9 @@ namespace Autech.LevelPlay
         }
 
         /// <summary>
+        /// The device can be rotated while the form is open, so the orientation is
+        /// followed every frame.
+        ///
         /// The scene that owned the EventSystem can be unloaded while this form is
         /// still up, because the form is DontDestroyOnLoad and the consent flow
         /// overlaps ordinary startup. If that happens the form is left visible and
@@ -213,6 +254,8 @@ namespace Autech.LevelPlay
         /// </summary>
         private void Update()
         {
+            ApplyOrientation(Screen.width, Screen.height);
+
             if (EventSystem.current == null)
             {
                 AdLog.Warn("The EventSystem the consent form was relying on disappeared, most likely a scene load. " +

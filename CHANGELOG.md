@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+### Fixed
+- **Reloading the bootstrap's scene showed ads to Remove Ads owners** (#3). `AdsManager`
+  outlives scene loads, so a reloaded `VerifyLevelPlay` applied its Inspector `removeAds` over
+  the purchase and ads came back until the next launch. Once initialization has started,
+  `ApplyConfiguration` now leaves `RemoveAds` alone; every other setting still applies. Change
+  it at runtime through `AdsManager.RemoveAds`, as before.
+- **The local consent form was unreadably small in landscape** (#5). Its canvas reference
+  resolution now turns with the screen, also when the device rotates while the form is open.
+  At 854 x 480 the card is drawn at 0.44 scale instead of 0.25. Portrait is unchanged.
+
 ## [1.2.7] - 2026-12-06
 
 ### Changed

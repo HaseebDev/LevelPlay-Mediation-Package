@@ -162,11 +162,24 @@ namespace Autech.LevelPlay
 
         #region Initialization
 
-        /// <summary>Apply settings; call before <see cref="InitializeAsync"/>.</summary>
+        /// <summary>
+        /// Apply settings; call before <see cref="InitializeAsync"/>. Once
+        /// initialization has started, <see cref="AdsManagerSettings.RemoveAds"/> is
+        /// ignored and the live value stays; change it through <see cref="RemoveAds"/>.
+        /// </summary>
         public void ApplyConfiguration(AdsManagerSettings settings)
         {
+            // This manager outlives scene loads but the bootstrap does not, so a
+            // reloaded scene applies its Inspector settings here again. The stored
+            // purchase is only read during the first start, so taking the Inspector
+            // value now would show ads to a Remove Ads owner until the next launch.
+            bool hasStarted = isInitialized || isInitializing;
+            if (!hasStarted)
+            {
+                config.RemoveAds = settings.RemoveAds;
+            }
+
             config.AdsEnabled = settings.AdsEnabled;
-            config.RemoveAds = settings.RemoveAds;
             config.TestMode = settings.TestMode;
             config.AutoLaunchTestSuite = settings.AutoLaunchTestSuite;
             config.UseAdaptiveBanners = settings.UseAdaptiveBanners;

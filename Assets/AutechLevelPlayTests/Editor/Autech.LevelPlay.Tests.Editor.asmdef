@@ -5,6 +5,7 @@
         "Autech.LevelPlay.Runtime",
         "Autech.LevelPlay.Editor",
         "Unity.LevelPlay",
+        "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
