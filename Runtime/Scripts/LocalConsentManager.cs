@@ -8,19 +8,19 @@ using UnityEngine.Networking;
 namespace Autech.LevelPlay
 {
     /// <summary>
-    /// Local consent collection: the alternative to <see cref="ConsentManager"/>
-    /// (InMobi CMP), selected with VerifyLevelPlay → <c>useLocalConsent</c>.
+    /// Local consent collection, selected with VerifyLevelPlay → <c>useLocalConsent</c>
+    /// and on by default.
     ///
     /// Shows the package's authored consent form on first launch, stores the
     /// answer on the device, and exposes it so <see cref="MediationConsentManager"/>
-    /// can push the ads decision into LevelPlay, which forwards it to every
-    /// mediated adapter. Re-openable from the existing privacy-options entry
+    /// can push the ads decision into LevelPlay. Not every mediated adapter uses
+    /// it, see ConsentSegment. Re-openable from the existing privacy-options entry
     /// point; changing the choice there raises <see cref="OnConsentChanged"/> so
     /// the flags are pushed again.
     ///
     /// This is deliberately NOT an IAB TCF CMP: it writes no <c>IABTCF_*</c>
     /// values and is not Google-certified. It is for mediation stacks that do not
-    /// require a certified CMP. Keep using the InMobi path where one is required.
+    /// require a certified CMP.
     ///
     /// The analytics decision is exposed through <see cref="AnalyticsAllowed"/>
     /// for an analytics package to read; this package does not collect analytics.
@@ -280,10 +280,9 @@ namespace Autech.LevelPlay
         /// region or an unanswered form keeps it off. A refusal given against an older
         /// policy version still counts there, so a policy bump never turns it back on.
         ///
-        /// Local-form path only. With the InMobi CMP, or with no consent provider
-        /// selected, this flow never runs, so this stays false unless an answer was
-        /// stored by an earlier local-form build. Gate analytics on your CMP's own
-        /// decision on those paths.
+        /// With no consent provider selected this flow never runs, so this stays false
+        /// unless an answer was stored by an earlier build that used the form. Gate
+        /// analytics on your own consent flow's decision there.
         /// </summary>
         public bool AnalyticsAllowed
         {
@@ -305,7 +304,7 @@ namespace Autech.LevelPlay
         /// </summary>
         public bool ShouldShowPrivacyOptionsButton() => !isFormShowing;
 
-        /// <summary>"Personalized" | "NonPersonalized" | "Unknown". Mirrors <see cref="ConsentManager"/>.</summary>
+        /// <summary>"Personalized" | "NonPersonalized" | "Unknown". Mirrors the AdMob package API.</summary>
         public string GetConsentType()
         {
             if (!HasStoredConsent)

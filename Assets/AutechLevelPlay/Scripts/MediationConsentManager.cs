@@ -10,24 +10,21 @@ namespace Autech.LevelPlay
     /// Bridges consent into the LevelPlay mediation layer — the LevelPlay
     /// counterpart to the AdMob package's <c>MediationConsentManager</c>.
     ///
-    /// GDPR is handled through the IAB TC string the InMobi CMP writes: LevelPlay
-    /// and its network adapters read the <c>IABTCF_*</c> values automatically, so
-    /// we deliberately do NOT call <c>SetGDPRConsents</c> (that manual API is for
-    /// non-CMP flows and would fight the CMP's TCF decision). We DO apply the
-    /// explicit CCPA and COPPA flags, which live outside IAB TCF.
+    /// Applies the explicit CCPA and COPPA flags, Meta's own flags, and the GDPR
+    /// decision the player gave in the local consent form. With no consent provider
+    /// selected it sets no GDPR decision, so an app that runs its own consent flow
+    /// stays in charge.
     ///
-    /// Call AFTER the CMP flow and BEFORE <c>LevelPlay.Init</c>.
+    /// Call AFTER the consent flow and BEFORE <c>LevelPlay.Init</c>.
     /// </summary>
     public class MediationConsentManager
     {
         private readonly AdConfiguration config;
-        private readonly ConsentManager consent;
         private readonly LocalConsentManager localConsent;
 
-        public MediationConsentManager(AdConfiguration config, ConsentManager consent, LocalConsentManager localConsent)
+        public MediationConsentManager(AdConfiguration config, LocalConsentManager localConsent)
         {
             this.config = config;
-            this.consent = consent;
             this.localConsent = localConsent;
         }
 
@@ -35,29 +32,31 @@ namespace Autech.LevelPlay
         {
             try
             {
-                // US Privacy / CCPA "do not sell or share" opt-out (config toggle; the
-                // CMP also offers a US-privacy form via ConsentManager.ShowCcpaForm()).
+                // US Privacy / CCPA "do not sell or share" opt-out.
                 LevelPlayPrivacySettings.SetCCPA(config.CcpaOptOut);
 
                 // COPPA: child-directed treatment (separate from GDPR and CCPA).
                 LevelPlayPrivacySettings.SetCOPPA(config.TagForChildDirectedTreatment);
 
+                // Meta's adapter takes neither of the two above, only its own flags.
+                if (config.MetaMixedAudience)
+                {
+                    MetaPrivacyFlags.ApplyMixedAudience();
+                }
+
+                ApplyMetaLimitedDataUse();
+
                 if (config.UseLocalConsent)
                 {
                     ApplyLocalGdprConsent();
+
+                    // For the networks whose adapters ignore the flag above.
+                    ConsentSegment.Apply(localConsent);
                     return;
                 }
 
-                if (!config.UseInMobiConsent)
-                {
-                    AdLog.Info("Mediation consent applied: no consent provider selected, so this package sets " +
-                               $"no GDPR decision. ccpaOptOut={config.CcpaOptOut} coppa={config.TagForChildDirectedTreatment}");
-                    return;
-                }
-
-                AdLog.Info("Mediation consent applied: " +
-                          $"gdprApplies={consent.GdprApplies()} consentType={consent.GetConsentType()} " +
-                          $"(GDPR via IAB TCF) ccpaOptOut={config.CcpaOptOut} coppa={config.TagForChildDirectedTreatment}");
+                AdLog.Info("Mediation consent applied: no consent provider selected, so this package sets " +
+                           $"no GDPR decision. ccpaOptOut={config.CcpaOptOut} coppa={config.TagForChildDirectedTreatment}");
             }
             catch (Exception e)
             {
@@ -65,11 +64,30 @@ namespace Autech.LevelPlay
             }
         }
 
+        /// <summary>Send Meta the player's current Limited Data Use state, if the option is on.</summary>
+        internal void ApplyMetaLimitedDataUse()
+        {
+            if (!config.MetaLimitedDataUse)
+            {
+                return;
+            }
+
+            // Answers stored by the form do not count while it is not in use.
+            string consentValue = null;
+            if (config.UseLocalConsent)
+            {
+                consentValue = ConsentSegment.ValueFor(localConsent);
+            }
+
+            MetaPrivacyFlags.ApplyLimitedDataUse(MetaPrivacyFlags.ShouldLimitDataUse(config.CcpaOptOut, consentValue));
+        }
+
         /// <summary>
-        /// Local-consent path only: hand the user's personalized-ads decision to
-        /// LevelPlay, which forwards it to every mediated adapter (the adapters
-        /// document their GDPR support in terms of this single global consent
-        /// flag), so no per-network SDK calls are needed.
+        /// Hand the user's personalized-ads decision to LevelPlay, which passes it to
+        /// the mediated adapters and includes it in its bid request. What happens next
+        /// is up to each network: Unity Ads forwards it to its SDK, while Meta's and
+        /// Pangle's adapters do nothing with it and rely on the bid request.
+        /// <see cref="ConsentSegment"/> can switch those off for a refusal.
         ///
         /// DO NOT switch this to <c>SetGDPRConsents(Dictionary)</c>. That
         /// per-network map was the 9.4.0 API and 9.5.0 deprecated it again in
@@ -88,8 +106,7 @@ namespace Autech.LevelPlay
             // No answer collected means no signal, NOT a refusal. The consent flow
             // may be switched off, or the form may have failed to load. Pushing
             // false here would turn "do not ask" into "the user said no" for every
-            // user, and would do it to non-GDPR regions too. The InMobi path leaves
-            // the GDPR flag untouched in the same situation, so match it.
+            // user, and would do it to non-GDPR regions too.
             if (!localConsent.HasStoredConsent)
             {
                 AdLog.Info("No local consent answer stored, leaving the GDPR flag untouched " +
@@ -108,7 +125,7 @@ namespace Autech.LevelPlay
 #endif
 
             AdLog.Info("Mediation consent applied: " +
-                      $"consentType={localConsent.GetConsentType()} (GDPR via local consent, forwarded to all adapters) " +
+                      $"consentType={localConsent.GetConsentType()} (GDPR via local consent, passed to LevelPlay) " +
                       $"ccpaOptOut={config.CcpaOptOut} coppa={config.TagForChildDirectedTreatment}");
         }
     }

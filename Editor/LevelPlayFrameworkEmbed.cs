@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Autech.LevelPlay.EditorTools
 {
     /// <summary>
-    /// Some LevelPlay/CMP CocoaPods resolve to dynamic frameworks. EDM4U's default iOS
+    /// Some mediation adapter CocoaPods resolve to dynamic frameworks. EDM4U's default iOS
     /// Podfile uses <c>use_frameworks! :linkage =&gt; :static</c>, under which CocoaPods
     /// can link those frameworks via <c>@rpath</c> without generating an "Embed Pods
     /// Frameworks" phase - so the required frameworks are not copied into the app bundle.
@@ -90,8 +90,6 @@ namespace Autech.LevelPlay.EditorTools
                 "  fi\n" +
                 "  echo \"[Autech] Embedded ${framework_name}.framework into $DEST\"\n" +
                 "}\n" +
-                "embed_framework InMobiCMP InMobiCMP\n" +
-                "embed_framework InMobiSDK InMobiSDK\n" +
                 "embed_framework FBAudienceNetwork FBAudienceNetwork\n";
 
             project.AddShellScriptBuildPhase(mainTarget, PhaseName, "/bin/sh", script);

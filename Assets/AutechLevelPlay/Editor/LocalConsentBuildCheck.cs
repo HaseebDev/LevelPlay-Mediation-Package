@@ -41,7 +41,7 @@ namespace Autech.LevelPlay.EditorTools
                 throw new BuildFailedException(
                     "[Autech.LevelPlay] 'Use Local Consent' is enabled but TextMeshPro is not in this project, " +
                     "so the consent form's labels cannot render and no consent would be collected. " +
-                    "Install TextMeshPro, or untick Use Local Consent to use the InMobi CMP path instead.");
+                    "Install TextMeshPro, or untick Use Local Consent if your own code collects consent.");
             }
 
             // The TMP package being present is not enough. The font asset the form's
@@ -140,15 +140,7 @@ namespace Autech.LevelPlay.EditorTools
                 var bootstrap = prefab.GetComponentInChildren<VerifyLevelPlay>(true);
                 if (bootstrap == null) continue;
 
-                var serialized = new SerializedObject(bootstrap);
-                var adsEnabled = serialized.FindProperty("adsEnabled");
-                var useLocal = serialized.FindProperty("useLocalConsent");
-                var showDialog = serialized.FindProperty("showConsentDialog");
-
-                bool ads = adsEnabled != null && adsEnabled.boolValue;
-                bool local = useLocal != null && useLocal.boolValue;
-                bool dialog = showDialog != null && showDialog.boolValue;
-                if (ads && local && dialog)
+                if (bootstrap.CanShowConsentForm)
                 {
                     return true;
                 }

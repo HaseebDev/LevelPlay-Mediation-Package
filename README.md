@@ -8,23 +8,19 @@ namespace swap (`Autech.Admob` → `Autech.LevelPlay`) plus new dashboard ids.
 
 - **Ads**: rewarded / interstitial / banner via LevelPlay mediation (`com.unity.services.levelplay` 8+,
   built against 9.5.1). Load retry with backoff, auto-reload after close, single-show lock.
-- **Consent (GDPR)**: two interchangeable paths, each with its own toggle on the bootstrap
-  Inspector. Only one can be ticked at a time, and only the ticked path's settings are shown.
-  - **InMobi CMP (Choice)**, the default, with `useInMobiConsent` ticked: Google-certified IAB TCF v2.2, the LevelPlay
-    counterpart to AdMob's Google UMP. The plugin (v2.0.1) is **bundled** and the package
-    prompts to import it on first load; consent (`IABTCF_*`) is written to native storage
-    and consumed by the LevelPlay adapters automatically.
-  - **Local consent form**, with `useLocalConsent` ticked: the package's own prompt, no
-    InMobi account or p-code needed. Collects personalised-ads and analytics choices and
-    hands the ads decision to LevelPlay, which forwards it to every mediated adapter.
-    Not an IAB TCF CMP and not Google-certified, so do not use it with AdMob demand.
-
-  See [INSTALL.md](INSTALL.md).
+- **Consent (GDPR)**: the package's own consent form, on by default (`useLocalConsent` on the
+  bootstrap Inspector). It collects personalised-ads and analytics choices and hands the ads
+  decision to LevelPlay, which passes it to the mediated adapters. Meta has no adapter call
+  for it and is covered through LevelPlay's bid request instead; see INSTALL.md. No account or extra
+  plugin is needed. It is not an IAB TCF CMP and not Google-certified, so do not use it with
+  AdMob demand in the EEA, UK or Switzerland. See [INSTALL.md](INSTALL.md).
 - **Meta Audience Network**: the package sets Meta's `setAdvertiserTrackingEnabled` from
   the device's ATT status before LevelPlay init, which Meta requires and no mediation
-  adapter does for you. Safe no-op when the Meta adapter is not in the build.
+  adapter does for you. Safe no-op when the Meta adapter is not in the build. Two Meta
+  options, mixed audience and Limited Data Use, appear in the bootstrap Inspector while the
+  Meta adapter is in the project; see INSTALL.md.
 - **CCPA / US states**: `AdsManager.Instance.SetCcpaOptOut(bool)` — wire to a
-  "Do Not Sell or Share My Personal Information" settings toggle.
+  "Do Not Sell or Share My Personal Information" settings toggle. The choice is remembered between launches.
 - **COPPA**: `tagForChildDirectedTreatment` flag (leave OFF for general-audience games),
   applied via `LevelPlayPrivacySettings.SetCOPPA` before init.
 - **iOS ATT**: shows the App Tracking Transparency prompt BEFORE LevelPlay init (Apple/Unity
@@ -34,9 +30,8 @@ namespace swap (`Autech.Admob` → `Autech.LevelPlay`) plus new dashboard ids.
   Network Manager** (it is opt-in, not automatic). Enable it there so iOS attribution
   works; nothing else is needed in this package.
 - **iOS dynamic frameworks**: the package adds a post-build Xcode phase that embeds and
-  code-signs the known dynamic mediation/CMP frameworks required at runtime:
-  `InMobiCMP.framework`, `InMobiSDK.framework`, and `FBAudienceNetwork.framework`. This
-  prevents dyld launch crashes when CocoaPods resolves the pods but does not generate an
+  code-signs `FBAudienceNetwork.framework` when the Meta adapter is in the build. This
+  prevents dyld launch crashes when CocoaPods resolves the pod but does not generate an
   "Embed Pods Frameworks" phase for Unity's static-linkage Podfile.
 - **Remove Ads**: AES-256 encrypted persistence (ported unchanged from the AdMob package).
   Banner + interstitial are suppressed; rewarded stays available.
@@ -61,9 +56,9 @@ and import it (`Assets → Import Package → Custom Package…`). See `INSTALL.
 
 Requires **Unity 6** and `com.unity.services.levelplay` **9.5.1+** (Ads Mediation, Unity
 Registry), which resolves automatically; the package compiles to a no-op until it is
-present (`LEVELPLAY_INSTALLED` version define). Using the local consent form also needs
-TMP Essential Resources imported in your project, and the build fails with a clear
-message if it is missing.
+present (`LEVELPLAY_INSTALLED` version define). The consent form also needs TMP Essential
+Resources imported in your project, and the build fails with a clear message if it is
+missing.
 
 ## Quick start
 

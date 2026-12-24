@@ -108,19 +108,16 @@ namespace Autech.LevelPlay
         // Consent / privacy settings
 
         // Runs the consent flow on init when true. (Field name kept for
-        // AdMob-package parity; it gates whichever consent path is selected.)
+        // AdMob-package parity.)
         public bool ShowConsentDialog { get; set; } = true;
 
-        // Which consent flow runs on init. InMobiCmp by default, so existing
-        // projects keep the InMobi path untouched. The local form is not an IAB
-        // TCF CMP and is not Google-certified; it suits mediation stacks that do
-        // not require a certified CMP. None runs no consent flow at all.
-        public ConsentProvider ConsentProvider { get; set; } = ConsentProvider.InMobiCmp;
+        // Which consent flow runs on init: the package's local form by default.
+        // The form is not an IAB TCF CMP and is not Google-certified; it suits
+        // mediation stacks that do not require a certified CMP. None runs no
+        // consent flow at all.
+        public ConsentProvider ConsentProvider { get; set; } = ConsentProvider.LocalForm;
 
-        // True on the local-form path. The setter is kept for code written before
-        // ConsentProvider existed and keeps its old meaning: true selects the
-        // local form, false switches the local form back to the InMobi CMP. False
-        // leaves None as it is, since None was not reachable through this flag.
+        // Shorthand for ConsentProvider: true is the local form, false is None.
         public bool UseLocalConsent
         {
             get
@@ -133,24 +130,15 @@ namespace Autech.LevelPlay
                 {
                     ConsentProvider = ConsentProvider.LocalForm;
                 }
-                else if (ConsentProvider == ConsentProvider.LocalForm)
+                else
                 {
-                    ConsentProvider = ConsentProvider.InMobiCmp;
+                    ConsentProvider = ConsentProvider.None;
                 }
             }
         }
 
-        // True on the InMobi CMP path.
-        public bool UseInMobiConsent
-        {
-            get
-            {
-                return ConsentProvider == ConsentProvider.InMobiCmp;
-            }
-        }
-
-        // Local form only: how the two choices start on a first ask. TRUE pre-ticks
-        // them, so the user opts OUT rather than in.
+        // How the two choices start on a first ask. TRUE pre-ticks them, so the
+        // user opts OUT rather than in.
         //
         // Know what this costs. GDPR Recital 32 says silence, pre-ticked boxes and
         // inactivity do not constitute consent, and the CJEU confirmed it in Planet49
@@ -165,7 +153,7 @@ namespace Autech.LevelPlay
         // something they never agreed to.
         public int ConsentPolicyVersion { get; set; } = 1;
 
-        // Local path only: ask only where GDPR/UK GDPR applies, resolved from the
+        // Ask only where GDPR/UK GDPR applies, resolved from the
         // device's IP so the answer reflects where the user actually is rather than
         // what their device is configured to say. Checked once, on the first launch
         // that needs an answer; never again after they have answered.
@@ -187,22 +175,21 @@ namespace Autech.LevelPlay
         // short because it sits in front of the consent form on first launch.
         public int GeoLookupTimeoutSeconds { get; set; } = 3;
 
-        // InMobi CMP account p-code (from the InMobi CMP portal profile menu).
-        // Without it, no consent UI is shown. Drop the leading "p-".
-        public string CmpPCode { get; set; } = "";
-
-        // iOS only: let the InMobi CMP show the ATT ("Allow tracking") popup as part
-        // of its consent flow. This is now the package default — the CMP is the single
-        // source of truth for ATT, so we do NOT also run a standalone app-side prompt.
-        public bool CmpShowIdfaPopup { get; set; } = true;
-
-        // Legacy app-controlled ATT via AttManager. OFF by default now that the CMP
-        // owns the ATT trigger; turn it on only if you deliberately want the app to
-        // present ATT itself instead of the CMP. Do not enable both.
+        // Present the iOS ATT prompt via AttManager. Only matters with no consent
+        // provider: the local form always presents it.
         public bool RequestAttAuthorization { get; set; } = false;
         public bool CcpaOptOut { get; set; } = false;
         public bool TagForChildDirectedTreatment { get; set; } = false;
         public string PrivacyPolicyUrl { get; set; } = "https://autechsolutions.netlify.app/privacy-policy";
+
+        // Meta Audience Network only. No effect without the Meta adapter.
+
+        // The game is played by both children and adults.
+        public bool MetaMixedAudience { get; set; } = false;
+
+        // Send Meta its Limited Data Use flag for players who opted out or
+        // declined. Meta applies it only to people in the US states it covers.
+        public bool MetaLimitedDataUse { get; set; } = true;
 
         /// <summary>LevelPlay app key for the current runtime platform.</summary>
         public string AppKey

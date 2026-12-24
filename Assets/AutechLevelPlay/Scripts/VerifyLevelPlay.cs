@@ -1,6 +1,10 @@
 #if LEVELPLAY_INSTALLED
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Serialization;
+
+[assembly: InternalsVisibleTo("Autech.LevelPlay.Editor")]
 
 namespace Autech.LevelPlay
 {
@@ -47,41 +51,39 @@ namespace Autech.LevelPlay
                  "testable; launch the suite on demand via LaunchTestSuite() or the 'Launch Test Suite' context menu.")]
         [SerializeField] private bool autoLaunchTestSuite = false;
 
-        // The Inspector for this section is VerifyLevelPlayEditor: it shows only
-        // the fields of the ticked provider and locks the other provider's toggle.
+        // The Inspector for this section is VerifyLevelPlayEditor: it shows the
+        // local form's fields only while the form is on.
         [Header("Consent & Privacy")]
-        [Tooltip("Run the selected provider's consent flow on first launch. Has no effect when no provider is selected.")]
+        [Tooltip("Show the consent form on first launch. Has no effect while Use Local Consent is off.")]
         [SerializeField] private bool showConsentDialog = true;
-        [Tooltip("COPPA: flag all users as child-directed. Leave OFF for general-audience games. Applies whichever provider is selected.")]
+        [Tooltip("COPPA: flag all users as child-directed. Leave OFF for general-audience games. Applies with or without the consent form.")]
         [SerializeField] private bool tagForChildDirectedTreatment = false;
 
-        [Tooltip("Collect consent with the InMobi CMP (IAB TCF v2.2, Google-certified), the default. " +
-                 "Only one consent provider can be on: untick Use Local Consent to tick this.")]
-        [SerializeField] private bool useInMobiConsent = true;
-        [Tooltip("InMobi CMP account p-code (CMP portal > profile menu; the leading 'p-' is optional). Required to show the consent UI.")]
-        [SerializeField] private string cmpPCode = "";
-        [Tooltip("iOS only (recommended ON): the InMobi CMP shows the ATT \"Allow tracking\" popup as part of its consent flow. " +
-                 "This is the single source of truth for ATT, so leave the app-side prompt below OFF.")]
-        [SerializeField] private bool cmpShowIdfaPopup = true;
-        [Tooltip("Legacy: have the app present the iOS ATT prompt itself (AttManager) before init, instead of the CMP. " +
-                 "Leave OFF while the InMobi CMP owns ATT, and never enable it together with the CMP popup above. " +
-                 "With no consent provider selected, this is the only ATT trigger.")]
-        [SerializeField] private bool requestAttAuthorization = false;
+        [Tooltip("Collect consent with the package's own form. The app presents the iOS ATT prompt itself, right after it. " +
+                 "The form is not a Google-certified CMP. Turn this off only if your own code collects consent.")]
+        [SerializeField] private bool useLocalConsent = true;
 
-        [Tooltip("Collect consent with the package's own local form (no InMobi account or p-code needed). " +
-                 "The app presents the iOS ATT prompt itself on this path. The local form is NOT Google-certified; " +
-                 "use it only where your networks do not require a certified CMP. " +
-                 "Only one consent provider can be on: untick Use InMobi Consent to tick this.")]
-        [SerializeField] private bool useLocalConsent = false;
-        [Tooltip("Local form only. How the two choices start on a FIRST ask. ON pre-ticks them, so the user opts out " +
+        // Bootstraps saved before 2.0 chose between two consent paths, and the one
+        // that was removed was on by default. This reads that old toggle so those
+        // games move to the local form instead of silently asking for nothing. A
+        // file too old to hold it loads it as on, for the same reason. The Inspector
+        // turns it off for good the first time Use Local Consent is clicked.
+        [FormerlySerializedAs("useInMobiConsent")]
+        [HideInInspector]
+        [SerializeField] private bool legacyConsentOn = true;
+
+        [Tooltip("Present the iOS ATT prompt before init. Only matters while Use Local Consent is off: with the form on, " +
+                 "the prompt is always presented.")]
+        [SerializeField] private bool requestAttAuthorization = false;
+        [Tooltip("How the two choices start on a FIRST ask. ON pre-ticks them, so the user opts out " +
                  "rather than in, which raises opt-in rates. Note that GDPR Recital 32 and the CJEU's Planet49 ruling " +
                  "say a pre-ticked box does not establish valid consent, so in the EEA/UK this weakens the consent " +
                  "this form collects. Re-opening the form always shows the user's real stored answer, never this default.")]
         [SerializeField] private bool defaultChoicesTicked = true;
-        [Tooltip("Local form only. Bump this whenever the privacy policy or the set of ad partners changes: " +
+        [Tooltip("Bump this whenever the privacy policy or the set of ad partners changes: " +
                  "answers given against an older version stop counting and the user is asked again.")]
         [SerializeField] private int consentPolicyVersion = 1;
-        [Tooltip("Local form only. ON = only ask where GDPR/UK GDPR applies, resolved from the user's IP on the " +
+        [Tooltip("ON = only ask where GDPR/UK GDPR applies, resolved from the user's IP on the " +
                  "first launch that needs an answer. Every failure path (timeout, no network, blocked endpoint) " +
                  "shows the form anyway, so a lookup problem can never silently skip somebody who should have " +
                  "been asked.")]
@@ -92,61 +94,55 @@ namespace Autech.LevelPlay
         [SerializeField] private string geoLookupUrl = "https://www.cloudflare.com/cdn-cgi/trace";
         [Tooltip("Seconds to wait for the geo lookup before giving up and showing the form anyway.")]
         [SerializeField] private int geoLookupTimeoutSeconds = 3;
-        [Tooltip("Local form only. The privacy policy the form links to.")]
+        [Tooltip("The privacy policy the form links to.")]
         [SerializeField] private string privacyPolicyUrl = "https://autechsolutions.netlify.app/privacy-policy";
+
+        // The Inspector hides both while the Meta adapter is not in the project.
+        [Header("Meta Audience Network")]
+        [Tooltip("Turn ON only if the game is played by both children and adults. Leave OFF for general-audience games.")]
+        [SerializeField] private bool metaMixedAudience = false;
+        [Tooltip("Send Meta its Limited Data Use flag for players who opt out through SetCcpaOptOut or decline the consent form. " +
+                 "Meta checks the location itself and applies it only in the US states it covers, so other countries are not affected.")]
+        [SerializeField] private bool metaLimitedDataUse = true;
 
         /// <summary>True once AdsManager finished initializing.</summary>
         public bool IsAdsManagerInitialized => AdsManager.Instance.IsInitialized;
 
+        /// <summary>The consent flow this bootstrap runs, including one saved before 2.0.</summary>
+        internal ConsentProvider SelectedConsentProvider
+        {
+            get
+            {
+                if (useLocalConsent || legacyConsentOn)
+                {
+                    return ConsentProvider.LocalForm;
+                }
+
+                return ConsentProvider.None;
+            }
+        }
+
+        /// <summary>True when this bootstrap can put the consent form on screen.</summary>
+        internal bool CanShowConsentForm
+        {
+            get
+            {
+                return adsEnabled && showConsentDialog && SelectedConsentProvider == ConsentProvider.LocalForm;
+            }
+        }
+
+        /// <summary>True when this bootstrap raises the iOS ATT prompt. Mirrors AdsManager.InitializeAsync.</summary>
+        internal bool RaisesAttPrompt
+        {
+            get
+            {
+                return adsEnabled && (requestAttAuthorization || SelectedConsentProvider == ConsentProvider.LocalForm);
+            }
+        }
+
         private void Start()
         {
             _ = InitializeAsync();
-        }
-
-#if UNITY_EDITOR
-        private void OnValidate()
-        {
-            ApplySingleConsentProvider();
-        }
-#endif
-
-        /// <summary>
-        /// Leaves at most one consent provider ticked. The local form wins: an
-        /// instance saved before the InMobi toggle existed loads that toggle as
-        /// ON, while a ticked local toggle was always a deliberate choice.
-        ///
-        /// From OnValidate this fixes the loaded object only. It is not recorded as
-        /// a prefab override, so a saved file can keep both ticked. That is safe:
-        /// <see cref="ResolveConsentProvider"/> and both build checks apply the
-        /// same rule on their own.
-        /// </summary>
-        internal void ApplySingleConsentProvider()
-        {
-            if (useInMobiConsent && useLocalConsent)
-            {
-                useInMobiConsent = false;
-            }
-        }
-
-        /// <summary>
-        /// The provider the two toggles select. Both ticked resolves to the
-        /// local form, for the reason given on <see cref="ApplySingleConsentProvider"/>,
-        /// so a build made before the Editor fixed the toggles still runs the
-        /// provider the instance was saved with.
-        /// </summary>
-        internal static ConsentProvider ResolveConsentProvider(bool useInMobi, bool useLocal)
-        {
-            if (useLocal)
-            {
-                return ConsentProvider.LocalForm;
-            }
-
-            if (useInMobi)
-            {
-                return ConsentProvider.InMobiCmp;
-            }
-
-            return ConsentProvider.None;
         }
 
         private async Task InitializeAsync()
@@ -166,7 +162,7 @@ namespace Autech.LevelPlay
 
         internal AdsManagerSettings BuildSettings()
         {
-            ConsentProvider consentProvider = ResolveConsentProvider(useInMobiConsent, useLocalConsent);
+            ConsentProvider consentProvider = SelectedConsentProvider;
 
             return new AdsManagerSettings
             {
@@ -185,11 +181,11 @@ namespace Autech.LevelPlay
                 OnlyAskWhereGdprApplies = onlyAskWhereGdprApplies,
                 GeoLookupUrl = geoLookupUrl,
                 GeoLookupTimeoutSeconds = geoLookupTimeoutSeconds,
-                CmpPCode = NormalizePCode(cmpPCode),
-                CmpShowIdfaPopup = cmpShowIdfaPopup,
                 RequestAttAuthorization = requestAttAuthorization,
                 CcpaOptOut = false,
                 TagForChildDirectedTreatment = tagForChildDirectedTreatment,
+                MetaMixedAudience = metaMixedAudience,
+                MetaLimitedDataUse = metaLimitedDataUse,
                 PrivacyPolicyUrl = privacyPolicyUrl,
                 AndroidAppKey = androidAppKey,
                 IosAppKey = iosAppKey,
@@ -200,23 +196,6 @@ namespace Autech.LevelPlay
                 IosInterstitialAdUnitId = iosInterstitialAdUnitId,
                 IosRewardedAdUnitId = iosRewardedAdUnitId
             };
-        }
-
-        // Accepts the p-code with or without the leading "p-" the CMP portal shows.
-        private static string NormalizePCode(string raw)
-        {
-            if (string.IsNullOrEmpty(raw))
-            {
-                return "";
-            }
-
-            string trimmed = raw.Trim();
-            if (trimmed.StartsWith("p-"))
-            {
-                return trimmed.Substring(2);
-            }
-
-            return trimmed;
         }
 
         #region Public API (AdMob-package parity)

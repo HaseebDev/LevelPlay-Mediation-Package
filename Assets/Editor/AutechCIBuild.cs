@@ -9,8 +9,8 @@ namespace Autech.LevelPlay.DevTools
 {
     /// <summary>
     /// Dev-only CI helper (lives in Assets/Editor, NOT shipped with the package).
-    /// Drives a headless iOS Xcode-project generation so the InMobiCMP iOS pod
-    /// integration can be verified with a real xcodebuild compile/link on a Mac.
+    /// Drives a headless iOS Xcode-project generation so the mediation pods can be
+    /// verified with a real xcodebuild compile/link on a Mac.
     ///
     /// Invoke from the command line, e.g.:
     ///   Unity -batchmode -quit -nographics -buildTarget iOS \

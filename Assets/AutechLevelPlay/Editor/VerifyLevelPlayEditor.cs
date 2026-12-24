@@ -10,9 +10,9 @@ namespace Autech.LevelPlay.EditorTools
 {
     /// <summary>
     /// Inspector for VerifyLevelPlay. Every field draws as usual except the
-    /// consent section, which has one toggle per consent provider. Only one can
-    /// be ticked: while one is on the other is locked, and only the ticked
-    /// provider's fields are shown. Hidden fields keep their values.
+    /// consent section, which shows the local form's fields only while the form is
+    /// on and warns when it is off, and the Meta options, which show only while the
+    /// Meta adapter is in the project. Hidden fields keep their values.
     /// </summary>
     [CustomEditor(typeof(VerifyLevelPlay))]
     [CanEditMultipleObjects]
@@ -42,40 +42,23 @@ namespace Autech.LevelPlay.EditorTools
         }
 
         private const string ScriptField = "m_Script";
-        private const string UseInMobiConsentField = "useInMobiConsent";
         private const string UseLocalConsentField = "useLocalConsent";
-        private const string InMobiToggleLabel = "Use InMobi Consent";
+        private const string LegacyConsentField = "legacyConsentOn";
         private const string LocalToggleLabel = "Use Local Consent";
 
-        // The app-side ATT prompt. Grouped with InMobi, where it is the legacy
-        // alternative to the CMP's popup, and also shown with no provider,
-        // where it is the only ATT trigger left. The local form implies it.
+        // The app-side ATT prompt. Shown only with no provider, where it is the
+        // only ATT trigger left. The local form implies it.
         private const string RequestAttField = "requestAttAuthorization";
 
         private const string NoProviderWarningText =
-            "No consent provider is selected, so the package collects no GDPR consent: no form is shown " +
-            "and no decision is passed to the ad networks. Tick one before shipping to the EEA or UK, " +
+            "Use Local Consent is off, so the package collects no GDPR consent: no form is shown " +
+            "and no decision is passed to the ad networks. Turn it on before shipping to the EEA or UK, " +
             "or collect consent in your own code.";
-
-        private const string InMobiLockedTooltip =
-            "Locked while Use Local Consent is ticked (on any selected object): only one consent provider can run. " +
-            "Untick it first.";
-
-        private const string LocalLockedTooltip =
-            "Locked while Use InMobi Consent is ticked (on any selected object): only one consent provider can run. " +
-            "Untick it first.";
 
         private static readonly string[] SharedFields =
         {
             "showConsentDialog",
             "tagForChildDirectedTreatment"
-        };
-
-        private static readonly string[] InMobiFields =
-        {
-            "cmpPCode",
-            "cmpShowIdfaPopup",
-            RequestAttField
         };
 
         private static readonly string[] LocalFields =
@@ -90,6 +73,24 @@ namespace Autech.LevelPlay.EditorTools
 
         /// <summary>Every field the consent section draws. The generic pass skips them.</summary>
         internal static readonly HashSet<string> ConsentFieldNames = BuildConsentFieldNames();
+
+        private bool isMetaAdapterInstalled;
+
+        private void OnEnable()
+        {
+            RefreshMetaAdapter();
+            EditorApplication.projectChanged += RefreshMetaAdapter;
+        }
+
+        private void OnDisable()
+        {
+            EditorApplication.projectChanged -= RefreshMetaAdapter;
+        }
+
+        private void RefreshMetaAdapter()
+        {
+            isMetaAdapterInstalled = MetaInspectorOptions.IsAdapterInstalled();
+        }
 
         public override void OnInspectorGUI()
         {
@@ -115,6 +116,11 @@ namespace Autech.LevelPlay.EditorTools
                     continue;
                 }
 
+                if (MetaInspectorOptions.IsHidden(iterator.name, isMetaAdapterInstalled))
+                {
+                    continue;
+                }
+
                 if (iterator.name == ScriptField)
                 {
                     using (new EditorGUI.DisabledScope(true))
@@ -132,68 +138,51 @@ namespace Autech.LevelPlay.EditorTools
         }
 
         /// <summary>
-        /// The consent section, top to bottom, for the given toggle states: the
-        /// shared fields, then each provider toggle followed by its own fields
-        /// while it is ticked, then a warning when neither is.
+        /// The consent section, top to bottom: the shared fields, the local form's
+        /// toggle, then the form's own fields while it is on, or a warning and the
+        /// ATT switch while it is off.
         /// </summary>
-        internal static List<ConsentRow> BuildConsentRows(bool inMobiOn, bool localOn)
+        internal static List<ConsentRow> BuildConsentRows(bool localOn)
         {
             List<ConsentRow> rows = new List<ConsentRow>();
             AddPropertyRows(rows, SharedFields, 0);
-
-            rows.Add(new ConsentRow(ConsentRowKind.Property, UseInMobiConsentField, 0));
-            if (inMobiOn)
-            {
-                AddPropertyRows(rows, InMobiFields, 1);
-            }
-
             rows.Add(new ConsentRow(ConsentRowKind.Property, UseLocalConsentField, 0));
+
             if (localOn)
             {
                 AddPropertyRows(rows, LocalFields, 1);
+                return rows;
             }
 
-            if (!inMobiOn && !localOn)
-            {
-                rows.Add(new ConsentRow(ConsentRowKind.NoProviderWarning, null, 0));
-                rows.Add(new ConsentRow(ConsentRowKind.Property, RequestAttField, 0));
-            }
-
+            rows.Add(new ConsentRow(ConsentRowKind.NoProviderWarning, null, 0));
+            rows.Add(new ConsentRow(ConsentRowKind.Property, RequestAttField, 0));
             return rows;
         }
 
         /// <summary>
-        /// Ticking the InMobi toggle ticks it on every selected bootstrap, so it is
-        /// locked while the local form is on for any of them, unless InMobi is
-        /// already on for all of them and the click can only untick it. With one
-        /// bootstrap selected: locked while the local form is ticked.
+        /// Turn the local form on or off. The toggle saved before 2.0 also keeps the
+        /// form on, so it is cleared here; otherwise unticking would have no effect
+        /// on an older bootstrap.
         /// </summary>
-        internal static bool IsInMobiToggleLocked(bool inMobiOnForAll, bool localOnForAny)
+        internal static void SetLocalConsent(SerializedObject bootstrap, bool on)
         {
-            return localOnForAny && !inMobiOnForAll;
-        }
-
-        /// <summary>The local toggle's mirror of <see cref="IsInMobiToggleLocked"/>.</summary>
-        internal static bool IsLocalToggleLocked(bool inMobiOnForAny, bool localOnForAll)
-        {
-            return inMobiOnForAny && !localOnForAll;
+            bootstrap.FindProperty(UseLocalConsentField).boolValue = on;
+            bootstrap.FindProperty(LegacyConsentField).boolValue = false;
         }
 
         private void DrawConsentSection()
         {
-            SerializedProperty useInMobi = serializedObject.FindProperty(UseInMobiConsentField);
-            SerializedProperty useLocal = serializedObject.FindProperty(UseLocalConsentField);
+            bool onForAny = false;
+            bool onForAll = true;
+            foreach (Object selected in targets)
+            {
+                bool isOn = ((VerifyLevelPlay)selected).SelectedConsentProvider == ConsentProvider.LocalForm;
+                onForAny |= isOn;
+                onForAll &= isOn;
+            }
 
-            // A mixed multi-selection counts as on for showing fields, so they stay
-            // editable, but not for unlocking the other toggle.
-            bool inMobiOnForAny = useInMobi.boolValue || useInMobi.hasMultipleDifferentValues;
-            bool localOnForAny = useLocal.boolValue || useLocal.hasMultipleDifferentValues;
-            bool inMobiOnForAll = useInMobi.boolValue && !useInMobi.hasMultipleDifferentValues;
-            bool localOnForAll = useLocal.boolValue && !useLocal.hasMultipleDifferentValues;
-            bool inMobiLocked = IsInMobiToggleLocked(inMobiOnForAll, localOnForAny);
-            bool localLocked = IsLocalToggleLocked(inMobiOnForAny, localOnForAll);
-
-            foreach (ConsentRow row in BuildConsentRows(inMobiOnForAny, localOnForAny))
+            // A mixed multi-selection counts as on, so the form's fields stay editable.
+            foreach (ConsentRow row in BuildConsentRows(onForAny))
             {
                 if (row.Kind == ConsentRowKind.NoProviderWarning)
                 {
@@ -202,52 +191,37 @@ namespace Autech.LevelPlay.EditorTools
                 }
 
                 SerializedProperty property = serializedObject.FindProperty(row.PropertyName);
-                if (property == null)
+                if (row.PropertyName == UseLocalConsentField)
                 {
+                    DrawLocalToggle(property, onForAny, onForAll);
                     continue;
                 }
 
-                DrawConsentRow(row, property, inMobiLocked, localLocked);
-            }
-        }
-
-        private static void DrawConsentRow(ConsentRow row, SerializedProperty property, bool inMobiLocked, bool localLocked)
-        {
-            bool locked = false;
-            GUIContent label = null;
-            if (row.PropertyName == UseInMobiConsentField)
-            {
-                locked = inMobiLocked;
-                label = BuildToggleLabel(InMobiToggleLabel, property, locked, InMobiLockedTooltip);
-            }
-            else if (row.PropertyName == UseLocalConsentField)
-            {
-                locked = localLocked;
-                label = BuildToggleLabel(LocalToggleLabel, property, locked, LocalLockedTooltip);
-            }
-
-            EditorGUI.indentLevel += row.Indent;
-            try
-            {
-                using (new EditorGUI.DisabledScope(locked))
-                {
-                    EditorGUILayout.PropertyField(property, label, true);
-                }
-            }
-            finally
-            {
+                EditorGUI.indentLevel += row.Indent;
+                EditorGUILayout.PropertyField(property, true);
                 EditorGUI.indentLevel -= row.Indent;
             }
         }
 
-        private static GUIContent BuildToggleLabel(string text, SerializedProperty property, bool locked, string lockedTooltip)
+        /// <summary>
+        /// Shows whether the form actually runs, which on an older bootstrap is not
+        /// the same as the stored value. Drawn as a plain toggle rather than a
+        /// property: the property's right-click Revert would undo only one of the
+        /// two values it stands for.
+        /// </summary>
+        private void DrawLocalToggle(SerializedProperty property, bool onForAny, bool onForAll)
         {
-            if (locked)
+            GUIContent label = new GUIContent(LocalToggleLabel, property.tooltip);
+
+            EditorGUI.showMixedValue = onForAny && !onForAll;
+            EditorGUI.BeginChangeCheck();
+            bool on = EditorGUILayout.Toggle(label, onForAll);
+            if (EditorGUI.EndChangeCheck())
             {
-                return new GUIContent(text, lockedTooltip);
+                SetLocalConsent(serializedObject, on);
             }
 
-            return new GUIContent(text, property.tooltip);
+            EditorGUI.showMixedValue = false;
         }
 
         private static void AddPropertyRows(List<ConsentRow> rows, string[] fields, int indent)
@@ -262,10 +236,9 @@ namespace Autech.LevelPlay.EditorTools
         {
             HashSet<string> names = new HashSet<string>();
             names.UnionWith(SharedFields);
-            names.Add(UseInMobiConsentField);
-            names.UnionWith(InMobiFields);
             names.Add(UseLocalConsentField);
             names.UnionWith(LocalFields);
+            names.Add(RequestAttField);
             return names;
         }
     }

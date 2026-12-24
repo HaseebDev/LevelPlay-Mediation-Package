@@ -53,4 +53,42 @@ int _autechMetaSetAdvertiserTrackingEnabled(int enabled)
     return 1;
 }
 
+// Turns Meta's Limited Data Use on or off. Country 0 and state 0 ask Meta to work
+// out the location, so it applies only in the US states Meta covers. Returns 1 when
+// applied, 0 when Meta is absent or the selector is unavailable.
+int _autechMetaSetLimitedDataUse(int limited)
+{
+    Class settings = NSClassFromString(@"FBAdSettings");
+    if (settings == nil) {
+        return 0;
+    }
+
+    SEL selector = NSSelectorFromString(@"setDataProcessingOptions:country:state:");
+    if (![settings respondsToSelector:selector]) {
+        return 0;
+    }
+
+    NSMethodSignature* signature = [settings methodSignatureForSelector:selector];
+    if (signature == nil) {
+        return 0;
+    }
+
+    NSArray<NSString*>* options = @[];
+    if (limited != 0) {
+        options = @[ @"LDU" ];
+    }
+
+    int32_t country = 0;
+    int32_t state = 0;
+
+    NSInvocation* invocation = [NSInvocation invocationWithMethodSignature:signature];
+    [invocation setSelector:selector];
+    [invocation setTarget:settings];
+    [invocation setArgument:&options atIndex:2];
+    [invocation setArgument:&country atIndex:3];
+    [invocation setArgument:&state atIndex:4];
+    [invocation invoke];
+    return 1;
+}
+
 }

@@ -8,21 +8,15 @@ using UnityEngine;
 namespace Autech.LevelPlay.Tests
 {
     /// <summary>
-    /// The InMobi and local consent toggles on VerifyLevelPlay: only one can be
-    /// on, each one picks the provider that runs, and the Inspector shows only
-    /// the fields of the provider that is ticked.
+    /// The local consent toggle on VerifyLevelPlay: on by default, off means the
+    /// package collects no consent, and the Inspector shows the form's fields
+    /// only while it is on.
     /// </summary>
     public class ConsentProviderSelectionTests
     {
-        private const string UseInMobiConsentField = "useInMobiConsent";
         private const string UseLocalConsentField = "useLocalConsent";
+        private const string LegacyConsentField = "legacyConsentOn";
         private const string RequestAttField = "requestAttAuthorization";
-
-        private static readonly string[] InMobiOnlyFields =
-        {
-            "cmpPCode",
-            "cmpShowIdfaPopup"
-        };
 
         private static readonly string[] LocalOnlyFields =
         {
@@ -38,7 +32,6 @@ namespace Autech.LevelPlay.Tests
         {
             "showConsentDialog",
             "tagForChildDirectedTreatment",
-            UseInMobiConsentField,
             UseLocalConsentField
         };
 
@@ -59,19 +52,8 @@ namespace Autech.LevelPlay.Tests
         }
 
         [Test]
-        public void NewBootstrapRunsInMobiByDefault()
+        public void NewBootstrapRunsTheLocalFormByDefault()
         {
-            AdsManagerSettings settings = bootstrap.BuildSettings();
-
-            Assert.AreEqual(ConsentProvider.InMobiCmp, settings.ConsentProvider);
-            Assert.IsFalse(settings.UseLocalConsent);
-        }
-
-        [Test]
-        public void LocalToggleSelectsLocalForm()
-        {
-            SetToggles(false, true);
-
             AdsManagerSettings settings = bootstrap.BuildSettings();
 
             Assert.AreEqual(ConsentProvider.LocalForm, settings.ConsentProvider);
@@ -79,9 +61,9 @@ namespace Autech.LevelPlay.Tests
         }
 
         [Test]
-        public void BothTogglesOffSelectsNoProvider()
+        public void TurningTheToggleOffSelectsNoProvider()
         {
-            SetToggles(false, false);
+            SetLocalConsent(false);
 
             AdsManagerSettings settings = bootstrap.BuildSettings();
 
@@ -90,35 +72,34 @@ namespace Autech.LevelPlay.Tests
         }
 
         [Test]
-        public void BothTogglesOnKeepsOnlyTheLocalForm()
+        public void TurningTheToggleBackOnSelectsTheLocalForm()
         {
-            // An instance saved before the InMobi toggle existed loads it as ON.
-            SetToggles(true, true);
+            SetLocalConsent(false);
+            SetLocalConsent(true);
 
-            bootstrap.ApplySingleConsentProvider();
-
-            SerializedObject readBack = new SerializedObject(bootstrap);
-            Assert.IsFalse(readBack.FindProperty(UseInMobiConsentField).boolValue);
-            Assert.IsTrue(readBack.FindProperty(UseLocalConsentField).boolValue);
             Assert.AreEqual(ConsentProvider.LocalForm, bootstrap.BuildSettings().ConsentProvider);
         }
 
         [Test]
-        public void TickingBothInTheEditorKeepsOnlyTheLocalForm()
+        public void OlderBootstrapCanStillBeTurnedOff()
         {
-            // No explicit call: OnValidate must run on the edit and apply the rule.
-            SetToggles(true, true);
+            // As loaded from a file saved with the removed consent path on.
+            SerializedObject serialized = new SerializedObject(bootstrap);
+            serialized.FindProperty(UseLocalConsentField).boolValue = false;
+            serialized.FindProperty(LegacyConsentField).boolValue = true;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Assert.AreEqual(ConsentProvider.LocalForm, bootstrap.BuildSettings().ConsentProvider);
 
-            SerializedObject readBack = new SerializedObject(bootstrap);
-            Assert.IsFalse(readBack.FindProperty(UseInMobiConsentField).boolValue);
-            Assert.IsTrue(readBack.FindProperty(UseLocalConsentField).boolValue);
+            SetLocalConsent(false);
+
+            Assert.AreEqual(ConsentProvider.None, bootstrap.BuildSettings().ConsentProvider);
         }
 
         [Test]
-        public void NoProviderRoutesNothingToEitherConsentManager()
+        public void NoProviderRoutesNothingToTheConsentManager()
         {
-            // Awake does not run in edit mode, so neither consent manager exists:
-            // reaching one would throw.
+            // Awake does not run in edit mode, so the consent manager does not
+            // exist: reaching it would throw.
             GameObject managerHost = new GameObject("NoProviderAdsManager");
             try
             {
@@ -140,68 +121,24 @@ namespace Autech.LevelPlay.Tests
         }
 
         [Test]
-        public void MultiSelectionNeverTicksBothProviders()
-        {
-            // One InMobi and one local bootstrap selected: ticking either toggle
-            // would leave one of them with both ticked, so both are locked.
-            Assert.IsTrue(VerifyLevelPlayEditor.IsInMobiToggleLocked(false, true));
-            Assert.IsTrue(VerifyLevelPlayEditor.IsLocalToggleLocked(true, false));
-
-            // One InMobi and one bootstrap with no provider: InMobi can be ticked
-            // for both, the local form cannot.
-            Assert.IsFalse(VerifyLevelPlayEditor.IsInMobiToggleLocked(false, false));
-            Assert.IsTrue(VerifyLevelPlayEditor.IsLocalToggleLocked(true, false));
-        }
-
-        [Test]
-        public void LegacyLocalFlagOnConfigurationKeepsItsMeaning()
+        public void ConfigurationFlagSwitchesBetweenTheFormAndNone()
         {
             AdConfiguration config = new AdConfiguration();
-
-            config.UseLocalConsent = true;
             Assert.AreEqual(ConsentProvider.LocalForm, config.ConsentProvider);
 
             config.UseLocalConsent = false;
-            Assert.AreEqual(ConsentProvider.InMobiCmp, config.ConsentProvider);
-
-            config.ConsentProvider = ConsentProvider.None;
-            config.UseLocalConsent = false;
             Assert.AreEqual(ConsentProvider.None, config.ConsentProvider);
-        }
 
-        [TestCase(true, false, ConsentProvider.InMobiCmp)]
-        [TestCase(false, true, ConsentProvider.LocalForm)]
-        [TestCase(false, false, ConsentProvider.None)]
-        [TestCase(true, true, ConsentProvider.LocalForm)]
-        public void TogglesResolveToProvider(bool useInMobi, bool useLocal, ConsentProvider expected)
-        {
-            Assert.AreEqual(expected, VerifyLevelPlay.ResolveConsentProvider(useInMobi, useLocal));
+            config.UseLocalConsent = true;
+            Assert.AreEqual(ConsentProvider.LocalForm, config.ConsentProvider);
         }
 
         [Test]
-        public void SettingsWrittenBeforeConsentProviderKeepTheirPath()
+        public void SettingsThatNameNoProviderGetTheLocalForm()
         {
-            AdsManagerSettings legacyInMobi = new AdsManagerSettings();
-            AdsManagerSettings legacyLocal = new AdsManagerSettings();
-            legacyLocal.UseLocalConsent = true;
+            AdsManagerSettings settings = new AdsManagerSettings();
 
-            Assert.AreEqual(ConsentProvider.InMobiCmp, AdsManager.ResolveConsentProvider(legacyInMobi));
-            Assert.AreEqual(ConsentProvider.LocalForm, AdsManager.ResolveConsentProvider(legacyLocal));
-        }
-
-        [TestCase("", "")]
-        [TestCase("   ", "")]
-        [TestCase("abc123", "abc123")]
-        [TestCase("p-abc123", "abc123")]
-        [TestCase("  p-abc123  ", "abc123")]
-        [TestCase("p-", "")]
-        public void PCodeIsTrimmedAndLosesItsPortalPrefix(string entered, string expected)
-        {
-            SerializedObject serialized = new SerializedObject(bootstrap);
-            serialized.FindProperty("cmpPCode").stringValue = entered;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-
-            Assert.AreEqual(expected, bootstrap.BuildSettings().CmpPCode);
+            Assert.AreEqual(ConsentProvider.LocalForm, AdsManager.ResolveConsentProvider(settings));
         }
 
         [Test]
@@ -211,6 +148,42 @@ namespace Autech.LevelPlay.Tests
             settings.ConsentProvider = ConsentProvider.None;
 
             Assert.AreEqual(ConsentProvider.None, AdsManager.ResolveConsentProvider(settings));
+        }
+
+        [Test]
+        public void SettingsLocalFlagWinsOverNoProvider()
+        {
+            AdsManagerSettings settings = new AdsManagerSettings();
+            settings.ConsentProvider = ConsentProvider.None;
+            settings.UseLocalConsent = true;
+
+            Assert.AreEqual(ConsentProvider.LocalForm, AdsManager.ResolveConsentProvider(settings));
+        }
+
+        [TestCase(true, true, true, true)]
+        [TestCase(false, true, true, false)]
+        [TestCase(true, false, true, false)]
+        [TestCase(true, true, false, false)]
+        public void FormShowsOnlyWithAdsDialogAndProviderOn(bool ads, bool dialog, bool local, bool expected)
+        {
+            SetFlag("adsEnabled", ads);
+            SetFlag("showConsentDialog", dialog);
+            SetLocalConsent(local);
+
+            Assert.AreEqual(expected, bootstrap.CanShowConsentForm);
+        }
+
+        [TestCase(true, true, false, true)]
+        [TestCase(true, false, true, true)]
+        [TestCase(true, false, false, false)]
+        [TestCase(false, true, true, false)]
+        public void AttPromptFollowsTheFormOrTheAppSideSwitch(bool ads, bool local, bool requestAtt, bool expected)
+        {
+            SetFlag("adsEnabled", ads);
+            SetFlag(RequestAttField, requestAtt);
+            SetLocalConsent(local);
+
+            Assert.AreEqual(expected, bootstrap.RaisesAttPrompt);
         }
 
         [Test]
@@ -228,54 +201,35 @@ namespace Autech.LevelPlay.Tests
         }
 
         [Test]
-        public void InMobiOnShowsOnlyInMobiFieldsAndLocksLocal()
+        public void LocalOnShowsTheFormFields()
         {
-            List<string> drawn = DrawnFields(true, false);
-
-            CollectionAssert.IsSubsetOf(InMobiOnlyFields, drawn);
-            CollectionAssert.Contains(drawn, RequestAttField);
-            AssertNoneDrawn(LocalOnlyFields, drawn);
-            Assert.IsFalse(HasNoProviderWarning(true, false));
-            Assert.IsTrue(VerifyLevelPlayEditor.IsLocalToggleLocked(true, false));
-            Assert.IsFalse(VerifyLevelPlayEditor.IsInMobiToggleLocked(true, false));
-        }
-
-        [Test]
-        public void LocalOnShowsOnlyLocalFieldsAndLocksInMobi()
-        {
-            List<string> drawn = DrawnFields(false, true);
+            List<string> drawn = DrawnFields(true);
 
             CollectionAssert.IsSubsetOf(LocalOnlyFields, drawn);
-            AssertNoneDrawn(InMobiOnlyFields, drawn);
             CollectionAssert.DoesNotContain(drawn, RequestAttField);
-            Assert.IsFalse(HasNoProviderWarning(false, true));
-            Assert.IsTrue(VerifyLevelPlayEditor.IsInMobiToggleLocked(false, true));
-            Assert.IsFalse(VerifyLevelPlayEditor.IsLocalToggleLocked(false, true));
+            Assert.IsFalse(HasNoProviderWarning(true));
         }
 
         [Test]
-        public void NoProviderWarnsAndUnlocksBothToggles()
+        public void LocalOffWarnsAndShowsTheAttSwitch()
         {
-            List<string> drawn = DrawnFields(false, false);
+            List<string> drawn = DrawnFields(false);
 
-            AssertNoneDrawn(InMobiOnlyFields, drawn);
-            AssertNoneDrawn(LocalOnlyFields, drawn);
+            foreach (string field in LocalOnlyFields)
+            {
+                CollectionAssert.DoesNotContain(drawn, field);
+            }
+
             // The app-side ATT prompt is the only ATT trigger left without a provider.
             CollectionAssert.Contains(drawn, RequestAttField);
-            Assert.IsTrue(HasNoProviderWarning(false, false));
-            Assert.IsFalse(VerifyLevelPlayEditor.IsInMobiToggleLocked(false, false));
-            Assert.IsFalse(VerifyLevelPlayEditor.IsLocalToggleLocked(false, false));
+            Assert.IsTrue(HasNoProviderWarning(false));
         }
 
-        [TestCase(true, false)]
-        [TestCase(false, true)]
-        [TestCase(false, false)]
-        [TestCase(true, true)]
-        public void TogglesAndSharedFieldsAreAlwaysDrawn(bool inMobiOn, bool localOn)
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ToggleAndSharedFieldsAreAlwaysDrawn(bool localOn)
         {
-            List<string> drawn = DrawnFields(inMobiOn, localOn);
-
-            CollectionAssert.IsSubsetOf(AlwaysDrawnFields, drawn);
+            CollectionAssert.IsSubsetOf(AlwaysDrawnFields, DrawnFields(localOn));
         }
 
         [Test]
@@ -291,23 +245,27 @@ namespace Autech.LevelPlay.Tests
         [Test]
         public void EveryConsentFieldCanBeReached()
         {
-            HashSet<string> reachable = AllDrawnFields();
-
-            CollectionAssert.AreEquivalent(VerifyLevelPlayEditor.ConsentFieldNames, reachable);
+            CollectionAssert.AreEquivalent(VerifyLevelPlayEditor.ConsentFieldNames, AllDrawnFields());
         }
 
-        private void SetToggles(bool useInMobi, bool useLocal)
+        private void SetLocalConsent(bool on)
         {
             SerializedObject serialized = new SerializedObject(bootstrap);
-            serialized.FindProperty(UseInMobiConsentField).boolValue = useInMobi;
-            serialized.FindProperty(UseLocalConsentField).boolValue = useLocal;
+            VerifyLevelPlayEditor.SetLocalConsent(serialized, on);
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static List<string> DrawnFields(bool inMobiOn, bool localOn)
+        private void SetFlag(string fieldName, bool value)
+        {
+            SerializedObject serialized = new SerializedObject(bootstrap);
+            serialized.FindProperty(fieldName).boolValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static List<string> DrawnFields(bool localOn)
         {
             List<string> drawn = new List<string>();
-            foreach (VerifyLevelPlayEditor.ConsentRow row in VerifyLevelPlayEditor.BuildConsentRows(inMobiOn, localOn))
+            foreach (VerifyLevelPlayEditor.ConsentRow row in VerifyLevelPlayEditor.BuildConsentRows(localOn))
             {
                 if (row.Kind == VerifyLevelPlayEditor.ConsentRowKind.Property)
                 {
@@ -318,9 +276,9 @@ namespace Autech.LevelPlay.Tests
             return drawn;
         }
 
-        private static bool HasNoProviderWarning(bool inMobiOn, bool localOn)
+        private static bool HasNoProviderWarning(bool localOn)
         {
-            foreach (VerifyLevelPlayEditor.ConsentRow row in VerifyLevelPlayEditor.BuildConsentRows(inMobiOn, localOn))
+            foreach (VerifyLevelPlayEditor.ConsentRow row in VerifyLevelPlayEditor.BuildConsentRows(localOn))
             {
                 if (row.Kind == VerifyLevelPlayEditor.ConsentRowKind.NoProviderWarning)
                 {
@@ -334,19 +292,9 @@ namespace Autech.LevelPlay.Tests
         private static HashSet<string> AllDrawnFields()
         {
             HashSet<string> all = new HashSet<string>();
-            all.UnionWith(DrawnFields(true, false));
-            all.UnionWith(DrawnFields(false, true));
-            all.UnionWith(DrawnFields(false, false));
-            all.UnionWith(DrawnFields(true, true));
+            all.UnionWith(DrawnFields(true));
+            all.UnionWith(DrawnFields(false));
             return all;
-        }
-
-        private static void AssertNoneDrawn(string[] fields, List<string> drawn)
-        {
-            foreach (string field in fields)
-            {
-                CollectionAssert.DoesNotContain(drawn, field);
-            }
         }
     }
 }

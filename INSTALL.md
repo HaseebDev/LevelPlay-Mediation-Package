@@ -39,93 +39,58 @@ https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#v1.2.2
 - The **LevelPlay (Ads Mediation)** SDK — `com.unity.services.levelplay`
   **9.5.1 or newer** (declared as a dependency; Package Manager resolves it
   automatically for method 1). Install it from the Unity Registry if you use method 2.
-- **TMP Essential Resources**, but only if you use the local consent form. The TMP code
-  ships inside `com.unity.ugui` on Unity 6, but the font asset its labels point at does
-  not: import it once via *Window > TextMeshPro > Import TMP Essential Resources*.
-  Without it the labels resolve no font and render blank, so the package refuses to
-  show the form rather than ask someone to consent to text they cannot read, and the
-  build fails with that message. The InMobi path does not need TMP.
+- **TMP Essential Resources**, for the consent form. The TMP code ships inside
+  `com.unity.ugui` on Unity 6, but the font asset its labels point at does not: import it
+  once via *Window > TextMeshPro > Import TMP Essential Resources*. Without it the labels
+  resolve no font and render blank, so the package refuses to show the form rather than
+  ask someone to consent to text they cannot read, and the build fails with that message.
+  You only need it while **Use Local Consent** is on, which is the default.
 
-## Consent — InMobi CMP (GDPR / IAB TCF)
+## Upgrading from 1.x (InMobi CMP removed)
 
-GDPR consent is handled by **InMobi CMP** (Choice) — a Google-certified IAB TCF
-v2.2 Consent Management Platform, the LevelPlay equivalent of AdMob's Google UMP.
-**The InMobi CMP plugin (v2.0.1) is bundled with this package**, so you don't
-download it separately.
+Version 1.x could also collect consent with the InMobi CMP. That path is gone and the
+package's own form is the only one left.
 
-1. **Import the plugin.** When the package loads and InMobi CMP isn't present
-   yet, it prompts you — click **Import**. (You can also import it any time from
-   *Package Manager → Autech LevelPlay Mediation → Samples → InMobi CMP*, or via
-   the menu **Tools ▸ Autech ▸ Import InMobi CMP**.) If you installed the
-   `.unitypackage`, the plugin is already included — no import step needed.
-   - The plugin needs **`com.unity.nuget.newtonsoft-json`**, declared as a
-     package dependency so Package Manager resolves it automatically.
-2. Create a (free) account + a CMP **property** at **https://choice.inmobi.com**;
-   note your **p-code** (profile menu — looks like `p-XXXXXXXX`).
-3. On the **LevelPlayBootstrap** prefab (Inspector → *Consent & Privacy*),
-   paste your **CMP p-code** (the leading `p-` is optional).
-4. Per-platform build setup is handled for you:
-   - **Android**: InMobi's plugin declares **no** Android dependencies itself (its
-     post-build processor only sets `android.useAndroidX=true`). This package fills
-     that gap with `ChoiceCMPDependencies.xml` (shipped with the sample), resolved
-     by the **External Dependency Manager (EDM4U)** that comes with the LevelPlay
-     SDK — **Material Components**, **Gson**, **androidx.preference**, and
-     **androidx.constraintlayout** (the libraries the Choice SDK actually uses).
-     A resolve runs automatically right after the InMobi CMP import.
-   - **iOS**: the same `ChoiceCMPDependencies.xml` declares the **`InMobiCMP`
-     CocoaPod** (pinned to the version of the bundled Android native, so both
-     platforms run the same CMP SDK), resolved by EDM4U's **iOS Resolver** — it
-     writes `pod 'InMobiCMP'` into the generated Xcode project's Podfile and runs
-     `pod install`. The bundled post-build processor then sets the Swift/`-ObjC`
-     linker flags. CocoaPods must be installed on the build Mac (`pod --version`).
-     If the iOS build can't find `InMobiCMP/InMobiCMP-Swift.h`, run
-     **Assets → External Dependency Manager → iOS Resolver → Force Resolve**.
+1. **Delete the InMobi plugin from your project** if you had imported it: `Assets/InMobi`,
+   or `Assets/Samples/Autech LevelPlay Mediation/<version>/InMobi CMP`. Updating the
+   package does not remove a sample you imported.
+2. Run **Assets > External Dependency Manager > Android Resolver > Force Resolve**, so its
+   Android libraries leave `mainTemplate.gradle`. For iOS, make a clean Xcode export so the
+   `InMobiCMP` pod is not carried over.
+3. Import TMP Essential Resources (see Requirements).
+4. Remove any use of the deleted API from your code: `AdsManager.Consent`,
+   `ConsentManager`, `ConsentProvider.InMobiCmp`, `AdsManagerSettings.CmpPCode`,
+   `AdsManagerSettings.CmpShowIdfaPopup` and `AttManager.WaitForResolutionAsync`.
 
-   See the [InMobi CMP Unity docs](https://support.inmobi.com/choice/other-resources/unity-app-implementation-sdk/).
+Bootstraps you already saved keep working. One that had the InMobi toggle on, which was the
+default even without a p-code, now shows the local form. One that used the local form keeps
+it, and one with both toggles off still collects nothing. Players who answered the InMobi
+popup are asked once more by the local form.
 
-Without the plugin imported + a p-code set, the package still builds and serves
-ads — it just won't show a consent prompt (a warning is logged). The integration
-is reflection-based, so the package compiles with or without the InMobi SDK present.
+**If your own code runs a different CMP, untick Use Local Consent on the bootstrap.**
+Otherwise the local form shows as well and clears the `IABTCF_*` values your CMP stored.
 
-### Troubleshooting the Android build
+## Consent
 
-If you import InMobi CMP and the Android build fails or the app crashes on launch,
-the cause is almost always that the EDM4U resolver hasn't run yet. Fix:
-**Assets → External Dependency Manager → Android Resolver → Force Resolve**, then rebuild.
+The package collects consent with its own form. It is on by default: **Use Local Consent**
+on the **LevelPlayBootstrap** prefab (Inspector -> *Consent & Privacy*). No account or
+plugin import is needed.
 
-| Symptom | Missing dependency |
-|---|---|
-| Build error: `AAPT: error: resource style/Theme.Design.BottomSheetDialog not found` | `com.google.android.material:material` |
-| Crash on scene load: `NoClassDefFoundError: Lcom/google/gson/Gson;` | `com.google.code.gson:gson` |
-| Crash on scene load: `NoClassDefFoundError: Landroidx/preference/PreferenceManager;` | `androidx.preference:preference` |
-| Crash / inflate error when the consent UI shows (ConstraintLayout) | `androidx.constraintlayout:constraintlayout` |
-
-All four are declared in `ChoiceCMPDependencies.xml`; a Force Resolve injects them
-into `mainTemplate.gradle`. (`newtonsoft-json` is the C# JSON library and does **not**
-satisfy the plugin's native Gson requirement.)
-
-## Consent: local form (no CMP)
-
-If you do not need a Google-certified CMP, the package can collect consent with
-its own form instead of InMobi. On the **LevelPlayBootstrap** prefab (Inspector ->
-*Consent & Privacy*), untick **Use InMobi Consent**, then tick **Use Local Consent**.
-Only one of the two can be ticked: while one is on, the other is greyed out, and
-the Inspector shows only the ticked path's settings. No InMobi account, p-code or
-plugin import is needed on this path.
-
-With neither ticked, the package collects no consent at all: no form, no GDPR
+With **Use Local Consent** off, the package collects no consent at all: no form, no GDPR
 decision passed to the networks, and the privacy-options button is hidden
-(`ShouldShowPrivacyOptionsButton()` returns false). The Inspector warns about it. Only use that state if your own code
-collects consent. On iOS, `requestAttAuthorization` is then the only thing that
-raises the ATT prompt.
+(`ShouldShowPrivacyOptionsButton()` returns false). The Inspector warns about it. Only use
+that state if your own code collects consent. On iOS, `requestAttAuthorization` is then the
+only thing that raises the ATT prompt.
 
 What it does:
 
 1. Shows the package's consent form on first launch, with two choices:
-   personalised ads and analytics. Both start unticked.
+   personalised ads and analytics.
 2. Stores the answer on the device (`PlayerPrefs`).
-3. Hands the ads decision to **LevelPlay**, which forwards it to every mediated
-   adapter. There are no per-network SDK calls to make.
+3. Hands the ads decision to **LevelPlay**, which passes it to the mediated adapters.
+   LevelPlay also puts it in its bid request, which is the route for **Meta**, because
+   Meta's adapter has no consent call. See "Optional: keep Meta off for players who
+   decline" below.
 4. Stays reachable: the existing privacy-options entry point
    (`AdsManager.Instance.ShowPrivacyOptionsForm()`) reopens the same form, and
    changing the answer pushes the new decision to the networks again.
@@ -135,20 +100,54 @@ The analytics answer is stored and readable via
 consumes it yet.
 
 **This form is not an IAB TCF CMP and is not Google-certified.** It writes no
-`IABTCF_*` values. Use it only where your mediation stack does not require a
-certified CMP, and keep the InMobi path for the cases that do. AdMob in
-particular requires a certified CMP, so do not use this path with it.
+`IABTCF_*` values. Before showing it, the package clears any `IABTCF_*` values an earlier
+version of your game left on the device, so an old "yes" cannot override a new "no".
+Google requires a certified CMP to serve personalised AdMob ads in the EEA, the UK and
+Switzerland, so do not use this form with AdMob demand there.
 
 **Requires TMP Essentials** in your project (*Window -> TextMeshPro -> Import TMP
 Essential Resources*), because the form's labels are TextMeshPro. Most projects
 already have them.
 
-### iOS ATT on this path
+### Optional: keep Meta off for players who decline
 
-The InMobi CMP normally presents the iOS ATT prompt for you (`cmpShowIdfaPopup`).
-On the local path the CMP never starts, so the package presents ATT itself, right
-after the consent form and before LevelPlay init. You do not need to tick the
-legacy `requestAttAuthorization` box; `useLocalConsent` implies it.
+Checked in the Android adapters: Unity Ads passes the player's answer to its SDK, but the
+Meta adapter (5.4.0 and 5.8.0) has no consent handler. Meta's route is bidding: the
+LevelPlay SDK (checked in Android 9.6.0) includes the form's answer in its bid request, and
+Unity's GDPR table lists Meta as supporting consent there. What LevelPlay's servers then send
+to Meta cannot be seen from the app. Pangle's adapter only logs a message.
+
+To leave Meta out completely for players who decline, add a rule in the LevelPlay dashboard.
+LevelPlay has no call that switches one network off from code.
+
+The package sends LevelPlay a custom segment property named `adsConsent`, with the value
+`declined` or `granted`. Nothing is sent while there is no answer. **It has no effect
+until you add this rule, once per app and platform:**
+
+1. **Monetize > Segments > New Segment.** Add the condition *Custom property* `adsConsent`
+   equals `declined`. Move the segment to the **top** of the list, because a player only
+   ever belongs to the first segment that matches.
+2. **Monetize > Mediation.** For each ad unit, duplicate every mediation group that serves
+   players who can see the form, and choose the new segment in the copy.
+3. In each copy, **deactivate the Meta instances**, bidding included (and Pangle, if you
+   use it). Move the copies **above** the originals.
+4. Check it on a device: decline in the form, then confirm in the LevelPlay test suite or
+   the ad logs that Meta no longer fills.
+
+Limits to know about:
+
+- After a player changes the answer, the new value applies from the **next ad loaded**. An
+  ad that was already loaded can still show once.
+- LevelPlay does not document whether a network left out of a group is still initialised on
+  the device.
+- If your game sets its own segment data, call `ConsentSegment.SetGameSegment(segment)`
+  instead of `LevelPlay.SetSegment(segment)`. A direct call replaces `adsConsent` and lets
+  Meta back in. LevelPlay keeps five custom properties, and this one counts.
+
+### iOS ATT
+
+The package presents the iOS ATT prompt itself, right after the consent form and before
+LevelPlay init. You do not need `requestAttAuthorization`; `useLocalConsent` implies it.
 `NSUserTrackingUsageDescription` is injected at build time accordingly.
 
 iOS only shows the ATT prompt while the app is active and silently drops a request
@@ -209,15 +208,12 @@ consent form on first launch.
 ### Turning the flow off
 
 Turning **Show Consent Dialog** off skips the form and sends **no GDPR signal at
-all**, matching the InMobi path. It is not treated as a refusal: an answer has to
-be collected before anything is pushed to the networks.
+all**. It is not treated as a refusal: an answer has to be collected before anything is
+pushed to the networks.
 
-Keeping **Use InMobi Consent** ticked (the default) keeps the InMobi CMP behaviour
-described above, unchanged.
+## Meta Audience Network
 
-## Meta Audience Network (both consent paths)
-
-This applies whichever consent path you use. If the Meta adapter is in your build,
+This applies with or without the consent form. If the Meta adapter is in your build,
 the package sets Meta's `setAdvertiserTrackingEnabled` from the device's ATT status
 before LevelPlay initializes. Meta requires the flag to be set pre-init and no
 mediation adapter derives it from ATT for you, so the package owns it. It is
@@ -232,10 +228,19 @@ changes nothing on a modern device.
 If the log says `Meta Audience Network not present` on a build that does include the
 adapter, the class was dead-stripped: check that the Xcode project links with `-ObjC`.
 
-**Not handled: Meta's Limited Data Use (LDU) flag** for US state privacy laws. There
-is no LevelPlay API for it and it needs a direct Meta SDK call, so it currently has to
-come from your own native bridge. This is a compliance gap in US states, not a fill or
-revenue problem.
+The bootstrap Inspector has two Meta options. They appear only while LevelPlay's Meta
+adapter is in the project:
+
+- **Meta Mixed Audience** (off by default): turn it on only if the game is played by both
+  children and adults.
+- **Meta Limited Data Use** (on by default): limits the data Meta uses for players who
+  decline the consent form or opt out through `AdsManager.Instance.SetCcpaOptOut(true)`.
+  The package names no country or state, so Meta works out the location itself and applies
+  it only in the US states it covers. Players in other countries are not affected.
+
+If **Only Ask Where Gdpr Applies** is on, US players never see the consent form, so give
+them a settings toggle that calls `SetCcpaOptOut`. The choice is remembered between
+launches; read it back with `AdsManager.Instance.IsCcpaOptedOut`.
 
 ## Quick start
 

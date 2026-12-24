@@ -136,7 +136,7 @@ public class AdsExampleUI : MonoBehaviour
 
     /// <summary>
     /// Logs the full privacy/consent/ATT/IDFA snapshot into the on-screen debug
-    /// panel — proof that consent, ATT, and the IAB TCF values were grabbed.
+    /// panel, so you can confirm that consent and ATT were collected.
     /// </summary>
     public void DumpPrivacySnapshot()
     {

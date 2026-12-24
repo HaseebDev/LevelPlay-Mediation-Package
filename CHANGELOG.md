@@ -6,6 +6,38 @@
 
 ## [Unreleased]
 
+### Added
+- **An optional way to keep Meta off for players who decline.** Meta's adapter has no
+  consent call, so the package now also sends the answer as the segment property
+  `adsConsent` (`declined` or `granted`). It needs a rule in the LevelPlay dashboard to take
+  effect; the steps are in INSTALL.md. Games with their own segment data should call
+  `ConsentSegment.SetGameSegment` instead of `LevelPlay.SetSegment`.
+- **Two Meta options in the bootstrap Inspector**, shown only while LevelPlay's Meta adapter
+  is in the project: Meta Mixed Audience (off by default) and Meta Limited Data Use (on by
+  default). Limited Data Use applies to players who decline the form or opt out through
+  `SetCcpaOptOut`, and Meta applies it only in the US states it covers.
+- `SetCcpaOptOut` is now remembered between launches; `AdsManager.IsCcpaOptedOut` reads it.
+
+### Removed (breaking)
+- **InMobi is gone from the package**: the bundled CMP plugin and its sample, the auto-import
+  prompt and menu item, its Android libraries and iOS pod, and the `InMobiCMP` / `InMobiSDK`
+  framework embedding. If you imported the sample, delete it from your project too; see
+  "Upgrading from 1.x" in INSTALL.md.
+- API that only served it: `AdsManager.Consent`, `ConsentManager`,
+  `ConsentProvider.InMobiCmp`, `AdsManagerSettings.CmpPCode`,
+  `AdsManagerSettings.CmpShowIdfaPopup`, `AttManager.WaitForResolutionAsync`, and the same
+  members of `AdConfiguration`.
+
+### Changed
+- **The local consent form is the only consent path and is on by default.** Bootstraps saved
+  with InMobi on now show the local form, and on iOS the package raises the ATT prompt itself.
+  Bootstraps saved with both toggles off still collect nothing. If your own code runs a
+  different CMP, turn `useLocalConsent` off. Settings built in code that
+  name no provider also get the local form.
+- `AdConfiguration.UseLocalConsent = false` now means no consent provider.
+- Every stored `IABTCF_*` value is cleared before the form runs, not only three of them. The
+  values are left alone when the form is off and no answer is stored.
+
 ### Fixed
 - **Reloading the bootstrap's scene showed ads to Remove Ads owners** (#3). `AdsManager`
   outlives scene loads, so a reloaded `VerifyLevelPlay` applied its Inspector `removeAds` over

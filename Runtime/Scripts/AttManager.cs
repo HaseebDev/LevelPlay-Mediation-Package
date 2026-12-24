@@ -20,15 +20,11 @@ namespace Autech.LevelPlay
     }
 
     /// <summary>
-    /// iOS App Tracking Transparency (ATT) helper. Who raises the prompt depends on
-    /// the consent path:
-    ///   - InMobi CMP path: the CMP raises it (shouldDisplayIDFA) and
-    ///     <see cref="WaitForResolutionAsync"/> waits for the answer without asking.
-    ///   - Local consent path, or requestAttAuthorization ticked: the app raises it
-    ///     with <see cref="RequestAuthorizationAsync"/>.
-    /// <see cref="AdsManager"/> awaits the relevant one before init. Either way the
-    /// NSUserTrackingUsageDescription Info.plist entry is injected at build time by
-    /// the package's iOS post-processor.
+    /// iOS App Tracking Transparency (ATT) helper. <see cref="AdsManager"/> awaits
+    /// <see cref="RequestAuthorizationAsync"/> before init on the local consent path,
+    /// or with requestAttAuthorization ticked when no consent provider is selected.
+    /// The NSUserTrackingUsageDescription Info.plist entry is injected at build time
+    /// by the package's iOS post-processor.
     /// </summary>
     public static class AttManager
     {
@@ -58,47 +54,6 @@ namespace Autech.LevelPlay
 
         /// <summary>True when tracking is authorized (IDFA available).</summary>
         public static bool IsAuthorized => Status == AttStatus.Authorized;
-
-        /// <summary>
-        /// Wait for an ATT prompt raised by something ELSE (the InMobi CMP) to be
-        /// answered, without ever raising one ourselves. Returns as soon as the
-        /// status resolves, or on timeout.
-        ///
-        /// Use this when another component owns the prompt, and
-        /// <see cref="RequestAuthorizationAsync"/> when the app owns it. Calling the
-        /// requesting version on top of a prompt the CMP already raised would issue a
-        /// second requestTrackingAuthorization while the first is in flight, which is
-        /// not documented as safe, and would also raise a prompt in projects where
-        /// the CMP never started.
-        /// </summary>
-        public static async Task<AttStatus> WaitForResolutionAsync()
-        {
-#if UNITY_IOS && !UNITY_EDITOR
-            var status = Status;
-            AdLog.Info($"ATT wait requested, current status={status}.");
-            if (status != AttStatus.NotDetermined)
-            {
-                AdLog.Info($"ATT already resolved, not waiting: {status}");
-                return status;
-            }
-
-            AdLog.Info("Waiting for the ATT prompt raised by the CMP…");
-
-            var elapsed = 0f;
-            while (Status == AttStatus.NotDetermined && elapsed < RequestTimeoutSeconds)
-            {
-                await Task.Delay(PollIntervalMs);
-                elapsed += PollIntervalMs / 1000f;
-            }
-
-            status = Status;
-            AdLog.Info($"ATT resolved to: {status}");
-            return status;
-#else
-            await Task.CompletedTask;
-            return AttStatus.NotSupported;
-#endif
-        }
 
         /// <summary>
         /// Show the ATT prompt if the status is still NotDetermined and await the
