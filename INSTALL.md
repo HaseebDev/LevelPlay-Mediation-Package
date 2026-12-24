@@ -13,7 +13,7 @@ https://github.com/HaseebDev/LevelPlay-Mediation-Package.git
 To pin a specific release, append a tag:
 
 ```
-https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#v1.2.2
+https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#v2.0.0
 ```
 
 …or add it directly to `Packages/manifest.json`:
@@ -21,7 +21,7 @@ https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#v1.2.2
 ```json
 {
   "dependencies": {
-    "com.autech.levelplay-mediation": "https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#v1.2.2"
+    "com.autech.levelplay-mediation": "https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#v2.0.0"
   }
 }
 ```
@@ -54,6 +54,10 @@ package's own form is the only one left.
 1. **Delete the InMobi plugin from your project** if you had imported it: `Assets/InMobi`,
    or `Assets/Samples/Autech LevelPlay Mediation/<version>/InMobi CMP`. Updating the
    package does not remove a sample you imported.
+   If you installed 1.x from the `.unitypackage`, also delete
+   `Assets/AutechLevelPlay/Scripts/ConsentManager.cs` and
+   `Assets/AutechLevelPlay/Editor/InMobiCmpDependency.cs`: importing the new file leaves
+   them behind, and the first one no longer compiles.
 2. Run **Assets > External Dependency Manager > Android Resolver > Force Resolve**, so its
    Android libraries leave `mainTemplate.gradle`. For iOS, make a clean Xcode export so the
    `InMobiCMP` pod is not carried over.

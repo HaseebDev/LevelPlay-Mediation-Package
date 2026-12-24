@@ -47,7 +47,7 @@ https://github.com/HaseebDev/LevelPlay-Mediation-Package.git
 Or pin a version in `Packages/manifest.json`:
 
 ```json
-"com.autech.levelplay-mediation": "https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#v1.2.2"
+"com.autech.levelplay-mediation": "https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#v2.0.0"
 ```
 
 **Via `.unitypackage`:** download the asset from the latest

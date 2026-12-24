@@ -1,10 +1,10 @@
 # Changelog
 
-## [1.2.8]
-
-- Embed dynamic mediation frameworks from Xcode Swift Package build products as well as CocoaPods, using an always-active editor postprocessor compatible with previously imported CMP samples.
-
 ## [Unreleased]
+
+## [2.0.0] - 2026-12-25
+
+Upgrading from 1.x: follow "Upgrading from 1.x" in INSTALL.md.
 
 ### Added
 - **An optional way to keep Meta off for players who decline.** Meta's adapter has no
@@ -47,6 +47,10 @@
 - **The local consent form was unreadably small in landscape** (#5). Its canvas reference
   resolution now turns with the screen, also when the device rotates while the form is open.
   At 854 x 480 the card is drawn at 0.44 scale instead of 0.25. Portrait is unchanged.
+
+## [1.2.8]
+
+- Embed dynamic mediation frameworks from Xcode Swift Package build products as well as CocoaPods, using an always-active editor postprocessor compatible with previously imported CMP samples.
 
 ## [1.2.7] - 2026-12-06
 
