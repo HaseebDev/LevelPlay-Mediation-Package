@@ -51,6 +51,14 @@ namespace Autech.LevelPlay.Tests
         }
 
         [Test]
+        public void MixedAudienceUsesTheKeyThatSetCoppaWrites()
+        {
+            // Any other spelling is stored beside SetCOPPA's "false", which Meta's
+            // adapter can then receive last.
+            Assert.AreEqual("meta_mixed_audience", MetaPrivacyFlags.MixedAudienceKey);
+        }
+
+        [Test]
         public void OptOutIsRememberedOnTheNextLaunch()
         {
             CcpaOptOutStore.Save(true);

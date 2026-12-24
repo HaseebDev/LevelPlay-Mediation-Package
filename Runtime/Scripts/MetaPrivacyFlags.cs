@@ -15,7 +15,12 @@ namespace Autech.LevelPlay
     /// </summary>
     internal static class MetaPrivacyFlags
     {
-        private const string MixedAudienceKey = "Meta_Mixed_Audience";
+        /// <summary>
+        /// Must stay lowercase. SetCOPPA stores its own value under this exact key,
+        /// and LevelPlay's documented spelling, Meta_Mixed_Audience, is kept as a
+        /// second entry that the SetCOPPA one can then override.
+        /// </summary>
+        internal const string MixedAudienceKey = "meta_mixed_audience";
 
 #if UNITY_ANDROID && !UNITY_EDITOR
         private const string AndroidSettingsClass = "com.facebook.ads.AdSettings";
@@ -36,7 +41,10 @@ namespace Autech.LevelPlay
             return usOptOut || consentValue == ConsentSegment.Declined;
         }
 
-        /// <summary>Tell Meta that the game is played by both children and adults.</summary>
+        /// <summary>
+        /// Tell Meta that the game is played by both children and adults. Call it
+        /// after SetCOPPA, which writes the same key.
+        /// </summary>
         internal static void ApplyMixedAudience()
         {
             LevelPlaySdk.SetMetaData(MixedAudienceKey, "true");

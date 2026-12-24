@@ -7,7 +7,7 @@ using LevelPlaySdk = Unity.Services.LevelPlay.LevelPlay;
 namespace Autech.LevelPlay
 {
     /// <summary>
-    /// Bridges consent into the LevelPlay mediation layer — the LevelPlay
+    /// Bridges consent into the LevelPlay mediation layer, the LevelPlay
     /// counterpart to the AdMob package's <c>MediationConsentManager</c>.
     ///
     /// Applies the explicit CCPA and COPPA flags, Meta's own flags, and the GDPR
@@ -38,12 +38,13 @@ namespace Autech.LevelPlay
                 // COPPA: child-directed treatment (separate from GDPR and CCPA).
                 LevelPlayPrivacySettings.SetCOPPA(config.TagForChildDirectedTreatment);
 
-                // Meta's adapter takes neither of the two above, only its own flags.
+                // Must follow SetCOPPA, which sends Meta its own mixed audience value.
                 if (config.MetaMixedAudience)
                 {
                     MetaPrivacyFlags.ApplyMixedAudience();
                 }
 
+                // Meta's adapter ignores SetCCPA, so it gets its own flag.
                 ApplyMetaLimitedDataUse();
 
                 if (config.UseLocalConsent)
