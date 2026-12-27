@@ -1,5 +1,7 @@
 # Autech LevelPlay Mediation
 
+[Install](INSTALL.md) · [Configuration](CONFIGURATION.md) · [Tests](TESTING.md) · [Releases](RELEASING.md) · [Changes](CHANGELOG.md)
+
 Unity LevelPlay (Unity Ads) wrapper for AU-TECH Solutions games. Drop-in successor to
 `com.autech.admob-mediation` — same `AdsManager` API surface, so migrating a game is a
 namespace swap (`Autech.Admob` → `Autech.LevelPlay`) plus new dashboard ids.
@@ -41,7 +43,7 @@ namespace swap (`Autech.Admob` → `Autech.LevelPlay`) plus new dashboard ids.
 **Via Package Manager (git URL):** `Window → Package Manager → + → Add package from git URL…`
 
 ```
-https://github.com/HaseebDev/LevelPlay-Mediation-Package.git
+https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#stable
 ```
 
 Or pin a version in `Packages/manifest.json`:

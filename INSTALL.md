@@ -7,21 +7,21 @@ There are two supported ways to add this package to a Unity project.
 `Window → Package Manager → +  → Add package from git URL…` and paste:
 
 ```
-https://github.com/HaseebDev/LevelPlay-Mediation-Package.git
+https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#stable
 ```
 
-To pin a specific release, append a tag:
+To pin an exact release instead, replace `#stable` with the tag.
 
 ```
 https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#v2.0.0
 ```
 
-…or add it directly to `Packages/manifest.json`:
+For the AU-TECH branch, merge this entry into `Packages/manifest.json`.
 
 ```json
 {
   "dependencies": {
-    "com.autech.levelplay-mediation": "https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#v2.0.0"
+    "com.autech.levelplay-mediation": "https://github.com/HaseebDev/LevelPlay-Mediation-Package.git#stable"
   }
 }
 ```
@@ -75,6 +75,8 @@ popup are asked once more by the local form.
 Otherwise the local form shows as well and clears the `IABTCF_*` values your CMP stored.
 
 ## Consent
+
+For AU-TECH games using GameAnalytics, install the wrapper and SDK using the analytics wrapper’s installation guide. Keep one impression subscriber.
 
 The package collects consent with its own form. It is on by default: **Use Local Consent**
 on the **LevelPlayBootstrap** prefab (Inspector -> *Consent & Privacy*). No account or
@@ -253,3 +255,7 @@ launches; read it back with `AdsManager.Instance.IsCcpaOptedOut`.
 After importing, add `Assets/Autech/LevelPlay/Prefabs/LevelPlayBootstrap.prefab`
 to your first scene and fill in your LevelPlay app keys / ad unit ids. See the
 [README](README.md) for the full quick-start.
+
+## AU-TECH updates
+
+Use one installation method per game. Give developer and CI machines Git read access outside the project. Preserve game-owned settings and any local fixes before replacing an embedded copy. Select the installed Git package in Unity Package Manager and choose **Update** to fetch the current `stable` commit. Review the resolved hash, [test the game](TESTING.md) and commit `Packages/manifest.json` and `Packages/packages-lock.json` together. Restore both files and any coupled asset changes from the last tested revision to roll back.

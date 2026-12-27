@@ -50,3 +50,7 @@ GitHub Release.
 - **.unitypackage:** download from the Release and import.
 
 See `INSTALL.md` for the full instructions.
+
+## AU-TECH promotion
+
+Work on `main`. Check for fixes unique to `stable` and integrate them before promotion. Keep bootstrap samples and GUIDs consistent between the development project and root package. Treat the Git promotion separately from the archive release above. [Verify the candidate](TESTING.md) in a clean consumer. Advance `stable` only to the reviewed revision, then check the remote head. Keep published tags fixed. A tag alone does not change the Git branch consumed by games. Follow the [consumer update steps](INSTALL.md#au-tech-updates).
