@@ -1,4 +1,4 @@
-# Autech LevelPlay Mediation
+# AU-TECH LevelPlay Mediation
 
 [Install](INSTALL.md) · [Configuration](CONFIGURATION.md) · [Tests](TESTING.md) · [Releases](RELEASING.md) · [Changes](CHANGELOG.md)
 

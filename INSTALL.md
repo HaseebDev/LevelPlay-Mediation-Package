@@ -1,4 +1,4 @@
-# Installing Autech LevelPlay Mediation
+# Installing AU-TECH LevelPlay Mediation
 
 There are two supported ways to add this package to a Unity project.
 
@@ -259,3 +259,5 @@ to your first scene and fill in your LevelPlay app keys / ad unit ids. See the
 ## AU-TECH updates
 
 Use one installation method per game. Give developer and CI machines Git read access outside the project. Preserve game-owned settings and any local fixes before replacing an embedded copy. Select the installed Git package in Unity Package Manager and choose **Update** to fetch the current `stable` commit. Review the resolved hash, [test the game](TESTING.md) and commit `Packages/manifest.json` and `Packages/packages-lock.json` together. Restore both files and any coupled asset changes from the last tested revision to roll back.
+
+Earlier imports can remain under `Assets/Samples/Autech LevelPlay Mediation`. The package ID and asset GUIDs are unchanged. Check for existing samples before importing from AU-TECH LevelPlay Mediation to avoid duplicate copies.
