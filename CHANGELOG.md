@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-28
+
+- First-time and renewed consent starts unchecked even in older prefabs. Existing choices remain available for the same policy version.
+- Accept All and Decline All apply both permissions. Save Choices applies just the selected permissions.
+- New bootstraps use regional asking. Existing regional settings and the iOS ATT flow are preserved.
+
 ## [2.0.0] - 2026-12-25
 
 Upgrading from 1.x: follow "Upgrading from 1.x" in INSTALL.md.

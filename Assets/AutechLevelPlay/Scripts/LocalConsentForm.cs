@@ -22,6 +22,7 @@ namespace Autech.LevelPlay
         [SerializeField] private Toggle analyticsToggle;
         [SerializeField] private Button acceptButton;
         [SerializeField] private Button declineButton;
+        [SerializeField] private Button saveButton;
         [Tooltip("Opens the privacy policy. Hidden automatically when no URL is configured.")]
         [SerializeField] private Button policyButton;
 
@@ -31,11 +32,7 @@ namespace Autech.LevelPlay
         private string policyUrl;
         private CanvasScaler canvasScaler;
 
-        /// <summary>
-        /// True when the prefab has at least one button wired. A form with neither
-        /// can never be answered, so the caller must not wait on one.
-        /// </summary>
-        public bool IsAnswerable => acceptButton != null || declineButton != null;
+        public bool IsAnswerable => adsToggle && analyticsToggle && acceptButton && declineButton && saveButton;
 
         /// <summary>
         /// True when the form's labels will actually render. The prefab's text is
@@ -132,13 +129,18 @@ namespace Autech.LevelPlay
                        $"policyLink={!string.IsNullOrEmpty(policyUrl)} answerable={IsAnswerable} readable={HasReadableText}");
 
             ApplyOrientation(Screen.width, Screen.height);
-            EnsureEventSystem();
+            if (Application.isPlaying) EnsureEventSystem();
             gameObject.SetActive(true);
 
             // Subscribe last, so a problem above cannot fire completion early.
             if (acceptButton != null)
             {
                 acceptButton.onClick.AddListener(HandleAccept);
+            }
+
+            if (saveButton != null)
+            {
+                saveButton.onClick.AddListener(HandleSave);
             }
 
             if (declineButton != null)
@@ -204,6 +206,11 @@ namespace Autech.LevelPlay
             if (acceptButton != null)
             {
                 acceptButton.onClick.RemoveListener(HandleAccept);
+            }
+
+            if (saveButton != null)
+            {
+                saveButton.onClick.RemoveListener(HandleSave);
             }
 
             if (declineButton != null)
@@ -300,31 +307,9 @@ namespace Autech.LevelPlay
 #endif
         }
 
-        /// <summary>Accept applies whatever the two toggles currently say.</summary>
-        private void HandleAccept()
-        {
-            bool ads = false;
-            if (adsToggle != null)
-            {
-                ads = adsToggle.isOn;
-            }
-
-            bool analytics = false;
-            if (analyticsToggle != null)
-            {
-                analytics = analyticsToggle.isOn;
-            }
-
-            AdLog.Info($"Accept tapped with ads={ads} analytics={analytics}.");
-            Submit(ads, analytics);
-        }
-
-        /// <summary>Decline refuses both, whatever the toggles show.</summary>
-        private void HandleDecline()
-        {
-            AdLog.Info("Decline tapped, refusing both choices regardless of the toggles.");
-            Submit(false, false);
-        }
+        private void HandleAccept() => Submit(true, true);
+        private void HandleDecline() => Submit(false, false);
+        private void HandleSave() => Submit(adsToggle.isOn, analyticsToggle.isOn);
 
         private void Submit(bool ads, bool analytics)
         {

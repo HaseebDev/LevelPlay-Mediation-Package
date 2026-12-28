@@ -20,7 +20,6 @@ namespace Autech.LevelPlay.Tests
 
         private static readonly string[] LocalOnlyFields =
         {
-            "defaultChoicesTicked",
             "consentPolicyVersion",
             "onlyAskWhereGdprApplies",
             "geoLookupUrl",
@@ -58,6 +57,7 @@ namespace Autech.LevelPlay.Tests
 
             Assert.AreEqual(ConsentProvider.LocalForm, settings.ConsentProvider);
             Assert.IsTrue(settings.UseLocalConsent);
+            Assert.IsTrue(settings.OnlyAskWhereGdprApplies);
         }
 
         [Test]

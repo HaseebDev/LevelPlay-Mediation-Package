@@ -65,7 +65,6 @@ MonoBehaviour:
   useLocalConsent: 1
   legacyConsentOn: 0
   requestAttAuthorization: 0
-  defaultChoicesTicked: 1
   consentPolicyVersion: 1
   onlyAskWhereGdprApplies: 1
   geoLookupUrl: https://www.cloudflare.com/cdn-cgi/trace

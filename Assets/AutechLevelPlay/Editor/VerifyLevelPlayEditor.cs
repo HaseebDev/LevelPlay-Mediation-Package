@@ -63,7 +63,6 @@ namespace Autech.LevelPlay.EditorTools
 
         private static readonly string[] LocalFields =
         {
-            "defaultChoicesTicked",
             "consentPolicyVersion",
             "onlyAskWhereGdprApplies",
             "geoLookupUrl",

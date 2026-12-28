@@ -31,6 +31,35 @@ namespace Autech.LevelPlay.Tests
             Object.DestroyImmediate(form.gameObject);
         }
 
+        [TestCase("AcceptButton", false, false, true, true)]
+        [TestCase("DeclineButton", true, true, false, false)]
+        [TestCase("SaveButton", true, false, true, false)]
+        [TestCase("SaveButton", false, true, false, true)]
+        [TestCase("SaveButton", false, false, false, false)]
+        [TestCase("SaveButton", true, true, true, true)]
+        public void ActionsSubmitOnce(string button, bool ads, bool analytics, bool expectedAds, bool expectedAnalytics)
+        {
+            Assert.IsTrue(form.IsAnswerable);
+            int calls = 0;
+            form.Present(false, false, (a, b) =>
+            {
+                calls++;
+                Assert.AreEqual(expectedAds, a);
+                Assert.AreEqual(expectedAnalytics, b);
+            });
+            foreach (var toggle in form.GetComponentsInChildren<Toggle>())
+            {
+                Assert.IsFalse(toggle.isOn);
+                toggle.isOn = toggle.name == "AdsToggle" ? ads : analytics;
+            }
+            var controls = form.GetComponentsInChildren<Button>();
+            Assert.AreEqual(3, controls.Length);
+            System.Array.Find(controls, b => b.name == button).onClick.Invoke();
+            foreach (var control in controls) control.onClick.Invoke();
+            Assert.AreEqual(1, calls);
+            Assert.IsFalse(form.gameObject.activeSelf);
+        }
+
         [TestCase(854, 480)]
         [TestCase(1920, 1080)]
         [TestCase(2316, 904)]

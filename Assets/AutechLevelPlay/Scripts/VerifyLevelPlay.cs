@@ -75,11 +75,6 @@ namespace Autech.LevelPlay
         [Tooltip("Present the iOS ATT prompt before init. Only matters while Use Local Consent is off: with the form on, " +
                  "the prompt is always presented.")]
         [SerializeField] private bool requestAttAuthorization = false;
-        [Tooltip("How the two choices start on a FIRST ask. ON pre-ticks them, so the user opts out " +
-                 "rather than in, which raises opt-in rates. Note that GDPR Recital 32 and the CJEU's Planet49 ruling " +
-                 "say a pre-ticked box does not establish valid consent, so in the EEA/UK this weakens the consent " +
-                 "this form collects. Re-opening the form always shows the user's real stored answer, never this default.")]
-        [SerializeField] private bool defaultChoicesTicked = true;
         [Tooltip("Bump this whenever the privacy policy or the set of ad partners changes: " +
                  "answers given against an older version stop counting and the user is asked again.")]
         [SerializeField] private int consentPolicyVersion = 1;
@@ -87,7 +82,7 @@ namespace Autech.LevelPlay
                  "first launch that needs an answer. Every failure path (timeout, no network, blocked endpoint) " +
                  "shows the form anyway, so a lookup problem can never silently skip somebody who should have " +
                  "been asked.")]
-        [SerializeField] private bool onlyAskWhereGdprApplies = false;
+        [SerializeField] private bool onlyAskWhereGdprApplies = true;
         [Tooltip("Endpoint for that lookup. Must return a 'loc=XX' line. Cloudflare's trace endpoint is the " +
                  "default because it needs no account or API key. Point it at your own backend to avoid the " +
                  "third-party dependency, or clear it to fall back to the device region setting.")]
@@ -176,7 +171,6 @@ namespace Autech.LevelPlay
                 ShowConsentDialog = showConsentDialog,
                 ConsentProvider = consentProvider,
                 UseLocalConsent = consentProvider == ConsentProvider.LocalForm,
-                DefaultChoicesTicked = defaultChoicesTicked,
                 ConsentPolicyVersion = consentPolicyVersion,
                 OnlyAskWhereGdprApplies = onlyAskWhereGdprApplies,
                 GeoLookupUrl = geoLookupUrl,

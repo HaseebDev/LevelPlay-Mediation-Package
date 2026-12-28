@@ -348,7 +348,7 @@ namespace Autech.LevelPlay
         {
             AdLog.Info($"Local consent starting: showDialog={config.ShowConsentDialog} " +
                        $"policyVersion={config.ConsentPolicyVersion} regionLimited={config.OnlyAskWhereGdprApplies} " +
-                       $"defaultTicked={config.DefaultChoicesTicked} stored={HasStoredConsent}");
+                       $"stored={HasStoredConsent}");
 
             if (!config.ShowConsentDialog)
             {
@@ -468,7 +468,7 @@ namespace Autech.LevelPlay
                 // ads for the whole session. Refuse to wait, and say why.
                 if (!instance.IsAnswerable)
                 {
-                    AdLog.Error("Consent form prefab has neither Accept nor Decline wired, " +
+                    AdLog.Error("Consent form prefab is missing a required control, " +
                                    "so it can never be answered. Continuing without a prompt.");
                     return;
                 }
@@ -483,16 +483,9 @@ namespace Autech.LevelPlay
                     return;
                 }
 
-                // Re-opening shows what they actually chose. Only a genuine first ask
-                // uses the configured default, so changing that default never rewrites
-                // a decision the user already made.
-                bool adsSeed = AdsGranted;
-                bool analyticsSeed = AnalyticsGranted;
-                if (PlayerPrefs.GetInt(StoredKey, 0) != 1)
-                {
-                    adsSeed = config.DefaultChoicesTicked;
-                    analyticsSeed = config.DefaultChoicesTicked;
-                }
+                // A new or expired policy requires fresh affirmative choices.
+                bool adsSeed = HasStoredConsent && AdsGranted;
+                bool analyticsSeed = HasStoredConsent && AnalyticsGranted;
 
                 var completion = new TaskCompletionSource<bool>();
                 instance.Present(adsSeed, analyticsSeed, config.PrivacyPolicyUrl, (ads, analytics) =>

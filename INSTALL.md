@@ -165,17 +165,13 @@ the next time the app becomes active.
 
 ### How the choices start
 
-`Default Choices Ticked` is **on**, so both choices are pre-ticked on a first ask and
-the user unticks what they do not want. This raises opt-in rates.
+Both switches start off for a new player or a new policy version. **Accept All**
+grants both permissions. **Decline All** refuses both. **Save Choices** records the
+two switches independently. Reopening Privacy Choices restores the current answer.
+Older serialized preselection settings are ignored.
 
-Be aware of what it costs where GDPR applies: Recital 32 states that silence,
-pre-ticked boxes and inactivity do not constitute consent, and the CJEU confirmed it
-in Planet49 (C-673/17). A pre-ticked box therefore does not establish valid consent in
-the EEA/UK. If you ship there, either turn this off or pair it with
-**Only Ask Where GDPR Applies** so the pre-ticked form is never the one EEA users see.
-
-Re-opening the form always shows the user's real stored answer, never this default, so
-changing the setting never rewrites a decision somebody already made.
+When upgrading, update localized labels for `AcceptButton`, `DeclineButton` and
+`SaveButton`. Code that used Accept to submit the toggles must now use Save Choices.
 
 ### Re-asking when your policy or partners change
 
@@ -188,8 +184,8 @@ to something they never saw. Read them back via
 
 ### Asking only where GDPR applies
 
-`Only Ask Where GDPR Applies` is **off** by default, meaning everyone is asked. Turn
-it on and the prompt is limited to the EEA and UK, resolved from the user's **IP** on
+`Only Ask Where GDPR Applies` defaults to **on** for new bootstraps. Turn it off to ask everyone.
+With regional asking enabled the prompt covers the EEA and UK, resolved from the user's **IP** on
 the first launch that needs an answer. Outside those regions no prompt is shown and
 **no GDPR signal is sent at all**, which lets each network apply its own regional
 default rather than being told the user refused.

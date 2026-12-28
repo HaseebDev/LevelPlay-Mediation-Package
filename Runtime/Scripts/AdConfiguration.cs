@@ -137,15 +137,9 @@ namespace Autech.LevelPlay
             }
         }
 
-        // How the two choices start on a first ask. TRUE pre-ticks them, so the
-        // user opts OUT rather than in.
-        //
-        // Know what this costs. GDPR Recital 32 says silence, pre-ticked boxes and
-        // inactivity do not constitute consent, and the CJEU confirmed it in Planet49
-        // (C-673/17). In the EEA/UK a pre-ticked box therefore does not establish the
-        // consent this form exists to collect. It raises opt-in rates everywhere else.
-        // Set deliberately, and consider pairing it with OnlyAskWhereGdprApplies.
-        public bool DefaultChoicesTicked { get; set; } = true;
+        // Kept for source compatibility. The local form starts unchecked.
+        [System.Obsolete("First-time consent choices always start unchecked.")]
+        public bool DefaultChoicesTicked { get => false; set { } }
 
         // Bump this when the privacy policy or the set of ad partners changes. A
         // stored answer from an older version stops counting as answered, so the
@@ -162,7 +156,7 @@ namespace Autech.LevelPlay
         // unrecognised reply all fall through to showing the form, because asking
         // someone who did not need it costs a tap while skipping someone who did is
         // the actual exposure.
-        public bool OnlyAskWhereGdprApplies { get; set; } = false;
+        public bool OnlyAskWhereGdprApplies { get; set; } = true;
 
         // Endpoint used for that lookup. Must return the two-letter country code in
         // a "loc=XX" line; Cloudflare's trace endpoint is the default because it

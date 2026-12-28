@@ -34,6 +34,7 @@ namespace Autech.LevelPlay
         /// </summary>
         public ConsentProvider ConsentProvider;
 
+        [Obsolete("First-time consent choices always start unchecked.")]
         public bool DefaultChoicesTicked;
         public int ConsentPolicyVersion;
         public bool OnlyAskWhereGdprApplies;
@@ -189,7 +190,6 @@ namespace Autech.LevelPlay
             {
                 config.GeoLookupTimeoutSeconds = settings.GeoLookupTimeoutSeconds;
             }
-            config.DefaultChoicesTicked = settings.DefaultChoicesTicked;
             if (settings.ConsentPolicyVersion > 0)
             {
                 config.ConsentPolicyVersion = settings.ConsentPolicyVersion;
