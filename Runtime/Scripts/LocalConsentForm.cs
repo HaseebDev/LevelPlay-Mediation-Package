@@ -201,8 +201,25 @@ namespace Autech.LevelPlay
             Application.OpenURL(policyUrl);
         }
 
+        // For a new answer, untouched defaults can only be granted via Accept All.
+        // Keep Decline All available regardless of the current toggle state.
+        public void RequireExplicitSelection()
+        {
+            adsToggle.onValueChanged.AddListener(UpdateSelection);
+            analyticsToggle.onValueChanged.AddListener(UpdateSelection);
+            UpdateSelection(false);
+        }
+
+        private void UpdateSelection(bool _)
+        {
+            saveButton.interactable = adsToggle.isOn != analyticsToggle.isOn;
+        }
+
         private void OnDisable()
         {
+            if (adsToggle) adsToggle.onValueChanged.RemoveListener(UpdateSelection);
+            if (analyticsToggle) analyticsToggle.onValueChanged.RemoveListener(UpdateSelection);
+            if (saveButton) saveButton.interactable = true;
             if (acceptButton != null)
             {
                 acceptButton.onClick.RemoveListener(HandleAccept);
@@ -309,7 +326,10 @@ namespace Autech.LevelPlay
 
         private void HandleAccept() => Submit(true, true);
         private void HandleDecline() => Submit(false, false);
-        private void HandleSave() => Submit(adsToggle.isOn, analyticsToggle.isOn);
+        private void HandleSave()
+        {
+            if (saveButton.interactable) Submit(adsToggle.isOn, analyticsToggle.isOn);
+        }
 
         private void Submit(bool ads, bool analytics)
         {

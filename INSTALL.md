@@ -165,9 +165,8 @@ the next time the app becomes active.
 
 ### How the choices start
 
-Both switches start off for a new player or a new policy version. **Accept All**
-grants both permissions. **Decline All** refuses both. **Save Choices** records the
-two switches independently. Reopening Privacy Choices restores the current answer.
+Both switches start checked for a new player. Opening the form never saves consent. A policy update asks again and preserves previous opt-outs on screen. **Accept All**
+grants both permissions. **Decline All** refuses both. **Save Choices** confirms a single selection when a new answer is needed. Use the all buttons for both or neither. Reopening Privacy Choices restores the current answer.
 Older serialized preselection settings are ignored.
 
 When upgrading, update localized labels for `AcceptButton`, `DeclineButton` and

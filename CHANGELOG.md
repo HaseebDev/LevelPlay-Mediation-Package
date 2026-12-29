@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-29
+
+- Show both options checked on first presentation. Preserve earlier choices and require an explicit action before recording a decision.
+- Use Save Choices for a single option on a fresh prompt. Accept All and Decline All remain available.
+
 ## [2.1.0] - 2026-12-28
 
 - First-time and renewed consent starts unchecked even in older prefabs. Existing choices remain available for the same policy version.

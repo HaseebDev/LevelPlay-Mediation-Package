@@ -60,6 +60,29 @@ namespace Autech.LevelPlay.Tests
             Assert.IsFalse(form.gameObject.activeSelf);
         }
 
+        [Test]
+        public void CheckedDefaultsDoNotSubmitWithoutAnExplicitChoice()
+        {
+            var toggles = form.GetComponentsInChildren<Toggle>(true);
+            Assert.AreEqual(2, toggles.Length);
+            foreach (var toggle in toggles) Assert.IsTrue(toggle.isOn);
+            int calls = 0;
+            form.Present(true, true, (ads, analytics) =>
+            {
+                Assert.AreNotEqual(ads, analytics);
+                calls++;
+            });
+            form.RequireExplicitSelection();
+            var save = System.Array.Find(form.GetComponentsInChildren<Button>(), b => b.name == "SaveButton");
+            Assert.IsFalse(save.interactable);
+            save.onClick.Invoke();
+            Assert.AreEqual(0, calls);
+            toggles[0].isOn = false;
+            Assert.IsTrue(save.interactable);
+            save.onClick.Invoke();
+            Assert.AreEqual(1, calls);
+        }
+
         [TestCase(854, 480)]
         [TestCase(1920, 1080)]
         [TestCase(2316, 904)]

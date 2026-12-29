@@ -483,9 +483,11 @@ namespace Autech.LevelPlay
                     return;
                 }
 
-                // A new or expired policy requires fresh affirmative choices.
-                bool adsSeed = HasStoredConsent && AdsGranted;
-                bool analyticsSeed = HasStoredConsent && AnalyticsGranted;
+                // Display defaults only. Never turn a previous refusal into a preselection,
+                // even when a policy update requires the player to answer again.
+                bool firstChoice = PlayerPrefs.GetInt(StoredKey, 0) != 1;
+                bool adsSeed = firstChoice || PlayerPrefs.GetInt(AdsKey, 0) == 1;
+                bool analyticsSeed = firstChoice || AnalyticsGranted;
 
                 var completion = new TaskCompletionSource<bool>();
                 instance.Present(adsSeed, analyticsSeed, config.PrivacyPolicyUrl, (ads, analytics) =>
@@ -493,6 +495,8 @@ namespace Autech.LevelPlay
                     Store(ads, analytics);
                     completion.TrySetResult(true);
                 });
+
+                if (!HasStoredConsent) instance.RequireExplicitSelection();
 
                 AdLog.Info("Waiting for the user to answer the consent form.");
                 await completion.Task;
